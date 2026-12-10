@@ -1,0 +1,50 @@
+# Husky A200 sensor box
+
+Senior project: a sensor box mounted on a Clearpath Husky A200 (camera, GPS, ESP32 camera servo) with a mini PC that runs detection and decision-making on the robot, plus a realtime web dashboard on an operator laptop.
+
+## System
+
+```
+[Laptop: dashboard]  <-WiFi->  [Mini PC: ROS 2 Jazzy]  <-LAN->  [Husky onboard PC: ROS1 Noetic]
+                                 - camera, GPS, ESP32              - motor driver, odometry
+                                 - object/road detection
+                                 - ROS1 <-> ROS2 bridge (Docker)
+```
+
+## Mini PC
+
+| Item | Value |
+|---|---|
+| Hardware | MSI Cubi NUC AI (PRO MTL-H, Core Ultra 7 155H, 16 GB, 1 TB) |
+| OS | Ubuntu 24.04 LTS, dual boot with Windows (Ubuntu boots by default) |
+| Hostname / user | `husky-box` / `husky` |
+| ROS | ROS 2 Jazzy (`ros-base`), `ROS_DOMAIN_ID=42` |
+| Other | Docker Engine, SSH, avahi (`husky-box.local`) |
+
+Do **not** run `do-release-upgrade`: ROS 2 Jazzy needs Ubuntu 24.04.
+
+### Headless use
+
+1. Turn on the phone hotspot the mini PC is saved to, and join it with the laptop.
+2. Power the mini PC (BIOS is set to power on when AC is applied).
+3. Wait about a minute, then `ssh husky@husky-box.local`.
+4. Shut down with `sudo poweroff`.
+
+### Set up a fresh mini PC
+
+After installing Ubuntu 24.04 and `openssh-server`:
+
+```bash
+sudo bash minipc/setup_minipc.sh
+```
+
+It updates the system, installs ROS 2 Jazzy and Docker, adds the user to `docker`, `dialout` and `video`, and adds ROS to `~/.bashrc`. Safe to re-run.
+
+BIOS notes (MSI): Boot > UEFI Hard Disk Drive BBS Priorities must list `ubuntu` first, or the firmware keeps booting Windows. Advanced > Power Management: Restore after AC Power Loss = Power On, ErP Ready = Disabled.
+
+## Progress
+
+- [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
+- [ ] Connect mini PC to the Husky onboard PC (ROS1 bridge)
+- [ ] Camera, GPS, ESP32 servo nodes
+- [ ] Dashboard
