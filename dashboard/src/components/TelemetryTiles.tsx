@@ -10,6 +10,8 @@ interface Props {
   cpuPct: number | null;
   cpuTempC: number | null;
   uploadMbps: number | null;
+  /** Manual mode: one row (speed, heading, upload); mission tiles make room for the drive panel. */
+  manual?: boolean;
 }
 
 function Tile({ label, value, unit, sub }: { label: string; value: string; unit?: string; sub?: ReactNode }) {
@@ -32,7 +34,7 @@ const fmt = (v: number | null, digits: number) => (v === null ? '—' : v.toFixe
 export function TelemetryTiles(p: Props) {
   const dist = p.missionDistanceM;
   return (
-    <dl className="tiles" aria-label="Telemetry">
+    <dl className={p.manual ? 'tiles tiles-manual' : 'tiles'} aria-label="Telemetry">
       <Tile label="Speed" value={fmt(p.speedMps, 2)} unit="m/s" />
       <Tile
         label="Heading"
@@ -40,36 +42,42 @@ export function TelemetryTiles(p: Props) {
         unit="°"
         sub={p.headingDeg === null ? undefined : <span className="num">{compassPoint(p.headingDeg)}</span>}
       />
-      <Tile
-        label="Mission distance"
-        value={dist >= 1000 ? (dist / 1000).toFixed(2) : dist.toFixed(1)}
-        unit={dist >= 1000 ? 'km' : 'm'}
-      />
-      <Tile
-        label="To next"
-        value={fmt(p.nextDistanceM, 1)}
-        unit="m"
-        sub={
-          p.nextDistanceM === null ? undefined : (
-            <>
-              ETA <span className="num">{p.etaS === null ? '—' : formatDuration(p.etaS)}</span>
-            </>
-          )
-        }
-      />
-      <Tile
-        label="Mini PC CPU"
-        value={fmt(p.cpuPct, 0)}
-        unit="%"
-        sub={
-          p.cpuTempC === null ? undefined : (
-            <span className="num">
-              {p.cpuTempC.toFixed(0)}
-              <span className="unit">°C</span>
-            </span>
-          )
-        }
-      />
+      {!p.manual && (
+        <Tile
+          label="Mission distance"
+          value={dist >= 1000 ? (dist / 1000).toFixed(2) : dist.toFixed(1)}
+          unit={dist >= 1000 ? 'km' : 'm'}
+        />
+      )}
+      {!p.manual && (
+        <Tile
+          label="To next"
+          value={fmt(p.nextDistanceM, 1)}
+          unit="m"
+          sub={
+            p.nextDistanceM === null ? undefined : (
+              <>
+                ETA <span className="num">{p.etaS === null ? '—' : formatDuration(p.etaS)}</span>
+              </>
+            )
+          }
+        />
+      )}
+      {!p.manual && (
+        <Tile
+          label="Mini PC CPU"
+          value={fmt(p.cpuPct, 0)}
+          unit="%"
+          sub={
+            p.cpuTempC === null ? undefined : (
+              <span className="num">
+                {p.cpuTempC.toFixed(0)}
+                <span className="unit">°C</span>
+              </span>
+            )
+          }
+        />
+      )}
       <Tile label="Upload" value={fmt(p.uploadMbps, 1)} unit="Mbps" />
     </dl>
   );

@@ -39,8 +39,32 @@ export const rosTopics = {
    */
   missionCmd: { name: '/dashboard/mission_cmd', type: 'std_msgs/msg/String' },
 
-  /** Zero twist published on STOP (several times, to beat any queued command). */
+  /**
+   * Zero twist published on STOP (several times). Kept for compatibility: the robot's
+   * velocity chain no longer listens to /cmd_vel, so /dashboard/stop is the real stop.
+   */
   cmdVel: { name: '/cmd_vel', type: 'geometry_msgs/msg/Twist' },
+
+  /** STOP button / Space: latches the robot-side stop lock (docs/teleop.md). */
+  stop: { name: '/dashboard/stop', type: 'std_msgs/msg/Empty' },
+
+  /** Clears the latched STOP ("Clear stop" button). */
+  resume: { name: '/dashboard/resume', type: 'std_msgs/msg/Empty' },
+
+  /** "auto" | "manual", on change and re-sent every second (robot: unknown after 3 s). */
+  mode: { name: '/dashboard/mode', type: 'std_msgs/msg/String', periodMs: 1000 },
+
+  /**
+   * Keyboard teleop in Manual mode: linear.x (m/s) and angular.z (rad/s, + left) only.
+   * 20 Hz while a key is held, 3 zero messages on release, nothing when idle.
+   */
+  teleopCmdVel: { name: '/dashboard/teleop/cmd_vel', type: 'geometry_msgs/msg/Twist' },
+
+  /**
+   * Robot teleop limiter state as JSON at 5 Hz:
+   * {"mode","active","limited_by","max_linear","max_angular","lock","linear","angular"}
+   */
+  teleopState: { name: '/teleop/state', type: 'std_msgs/msg/String' },
 
   /** Heartbeat at 2 Hz for the robot-side link watchdog. */
   heartbeat: { name: '/dashboard/heartbeat', type: 'std_msgs/msg/Empty', periodMs: 500 },

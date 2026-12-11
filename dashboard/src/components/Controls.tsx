@@ -5,6 +5,8 @@ interface Props {
   missionState: MissionState;
   canStart: boolean;
   startBlockedReason?: string;
+  /** Set while Resume is not allowed (e.g. Manual mode). */
+  resumeBlockedReason?: string;
   onStart: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -24,7 +26,13 @@ export function Controls(p: Props) {
     );
   } else if (paused) {
     primary = (
-      <button type="button" className="btn btn-control btn-accent" onClick={p.onResume}>
+      <button
+        type="button"
+        className="btn btn-control btn-accent"
+        onClick={p.onResume}
+        disabled={!!p.resumeBlockedReason}
+        aria-describedby={p.resumeBlockedReason ? 'start-blocked' : undefined}
+      >
         <PlayIcon /> Resume
       </button>
     );
@@ -49,6 +57,11 @@ export function Controls(p: Props) {
         {p.startBlockedReason && !running && !paused && (
           <span id="start-blocked" className="controls-note">
             {p.startBlockedReason}
+          </span>
+        )}
+        {p.resumeBlockedReason && paused && (
+          <span id="start-blocked" className="controls-note">
+            {p.resumeBlockedReason}
           </span>
         )}
       </div>

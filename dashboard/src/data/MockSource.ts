@@ -1,12 +1,23 @@
 /**
  * Simulated robot so the dashboard runs with no hardware. Drives along the mission
  * waypoints at about 0.8 m/s with a limited turn rate, drains the battery, adds a little
- * GPS noise and wanders the link latency. `step()` is public so tests can drive it
- * without timers.
+ * GPS noise and wanders the link latency. In Manual mode it mirrors the robot-side
+ * teleop limiter from docs/teleop.md (speed limits, accel/decel ramps, 0.5 s command
+ * timeout, latched STOP, re-arm) with unicycle kinematics, so the operator can drive it with
+ * the keyboard. `step()` is public so tests can drive it without timers.
  */
 
 import { config } from '../config';
 import { angleDiffDeg, bearingDeg, destination, distanceM, normalizeDeg, type LatLon } from '../lib/geo';
+import {
+  isZeroTwist,
+  ZERO_TWIST,
+  type DriveMode,
+  type TeleopLimit,
+  type TeleopLock,
+  type TeleopState,
+  type TwistCmd,
+} from '../lib/teleop';
 import {
   Emitter,
   emptyTelemetry,
@@ -33,6 +44,26 @@ const ARRIVE_RADIUS_M = 1.0;
 const GPS_NOISE_SD_M = 0.3;
 const STEP_S = 0.1;
 const EMIT_EVERY_STEPS = 2; // 5 Hz telemetry
+
+/** Robot-side teleop limiter defaults (docs/teleop.md, config/teleop_safety.yaml). */
+export const MOCK_TELEOP = {
+  maxLinear: 0.5,
+  maxAngular: 1.0,
+  accelLinear: 0.5,
+  decelLinear: 1.0,
+  accelAngular: 1.5,
+  decelAngular: 3.0,
+  cmdTimeoutS: 0.5,
+  rearmGapS: 0.5,
+} as const;
+
+/** Moves `v` toward `target` by at most accel*dt (speeding up) or decel*dt (slowing down). */
+function ramp(v: number, target: number, accel: number, decel: number, dt: number): number {
+  const slowing = Math.abs(target) < Math.abs(v) || Math.sign(target) !== Math.sign(v);
+  const maxStep = (slowing ? decel : accel) * dt;
+  const d = target - v;
+  return Math.abs(d) <= maxStep ? target : v + Math.sign(d) * maxStep;
+}
 
 /** Small deterministic PRNG (mulberry32) for repeatable simulations. */
 export function seededRandom(seed: number): () => number {
@@ -78,6 +109,17 @@ export class MockSource implements RobotSource {
   private activeIndex: number | null = null;
   private distance = 0;
 
+  // Teleop (robot-side limiter mirror)
+  private mode: DriveMode = 'auto';
+  private lock: TeleopLock = 'none';
+  /** False after a lock is released / Manual entered: drive commands ignored until a zero or a gap. */
+  private armed = true;
+  private teleopCmd: TwistCmd = ZERO_TWIST;
+  private teleopCmdAt = -Infinity;
+  private teleopLin = 0;
+  private teleopAng = 0;
+  private limitedBy: TeleopLimit = 'none';
+
   constructor(opts: MockOptions = {}) {
     this.random = opts.random ?? Math.random;
     this.now = opts.now ?? (() => Date.now());
@@ -115,6 +157,7 @@ export class MockSource implements RobotSource {
     this.activeIndex = 0;
     this.distance = 0;
     this.state = 'running';
+    this.releaseStopLock();
     this.emit();
   }
 
@@ -124,15 +167,51 @@ export class MockSource implements RobotSource {
   }
 
   resume(): void {
-    if (this.state === 'paused') this.state = 'running';
+    if (this.state === 'paused' && this.mode === 'auto') this.state = 'running';
+    this.releaseStopLock();
     this.emit();
   }
 
   stop(): void {
-    // A real STOP: speed goes to zero at once, mission is abandoned.
+    // A real STOP: speed goes to zero at once, mission is abandoned, stop lock latches.
     this.speed = 0;
+    this.teleopLin = 0;
+    this.teleopAng = 0;
+    this.lock = 'stop';
     if (this.state === 'running' || this.state === 'paused') this.state = 'stopped';
     this.emit();
+  }
+
+  setMode(mode: DriveMode): void {
+    if (mode === this.mode) return;
+    this.mode = mode;
+    // Like the robot-side mission node: Manual pauses the mission; Auto never resumes it.
+    if (mode === 'manual' && this.state === 'running') this.state = 'paused';
+    // A real mode change clears a latched STOP; entering Manual needs a re-arm.
+    this.releaseStopLock();
+    if (mode === 'manual') this.armed = false;
+    this.emit();
+  }
+
+  sendTeleop(cmd: TwistCmd): void {
+    // While the simulated link is down, commands do not arrive.
+    if (this.now() < this.silentUntil) return;
+    this.teleopCmd = { linear: cmd.linear, angular: cmd.angular };
+    const gap = (this.now() - this.teleopCmdAt) / 1000;
+    this.teleopCmdAt = this.now();
+    if (!this.armed && (isZeroTwist(cmd) || gap >= MOCK_TELEOP.rearmGapS)) this.armed = true;
+  }
+
+  clearStop(): void {
+    this.releaseStopLock();
+    this.emit();
+  }
+
+  private releaseStopLock(): void {
+    if (this.lock === 'stop') {
+      this.lock = 'none';
+      this.armed = false;
+    }
   }
 
   resetMission(): void {
@@ -151,8 +230,79 @@ export class MockSource implements RobotSource {
 
   /** Advance the simulation by `dt` seconds. */
   step(dt: number): void {
-    this.stepMotion(dt);
+    this.stepLinkLock();
+    this.stepTeleop(dt);
+    if (this.mode === 'manual' || this.teleopLin !== 0 || this.teleopAng !== 0) this.stepTeleopMotion(dt);
+    else this.stepMotion(dt);
     this.stepVitals(dt);
+  }
+
+  /** Robot-side link watchdog: no heartbeat while the simulated link is down. */
+  private stepLinkLock(): void {
+    const down = this.now() < this.silentUntil;
+    if (down && this.lock === 'none') this.lock = 'link';
+    else if (!down && this.lock === 'link') {
+      this.lock = 'none';
+      this.armed = false;
+    }
+  }
+
+  /** Mirror of teleop_limiter: gates, clamps and ramps the last command. */
+  private stepTeleop(dt: number): void {
+    const T = MOCK_TELEOP;
+    const fresh = (this.now() - this.teleopCmdAt) / 1000 < T.cmdTimeoutS;
+    const req = fresh ? this.teleopCmd : ZERO_TWIST;
+    let target: TwistCmd = ZERO_TWIST;
+    let reason: TeleopLimit = 'none';
+
+    if (this.lock !== 'none') {
+      reason = 'lock';
+      this.teleopLin = 0;
+      this.teleopAng = 0;
+    } else if (this.mode !== 'manual') {
+      if (!isZeroTwist(req)) reason = 'mode';
+    } else if (!this.armed) {
+      if (!isZeroTwist(req)) reason = 'rearm';
+    } else if (!fresh) {
+      if (this.teleopLin !== 0 || this.teleopAng !== 0) reason = 'timeout';
+    } else {
+      target = {
+        linear: clamp(req.linear, -T.maxLinear, T.maxLinear),
+        angular: clamp(req.angular, -T.maxAngular, T.maxAngular),
+      };
+      if (target.linear !== req.linear || target.angular !== req.angular) reason = 'speed_limit';
+    }
+
+    this.teleopLin = ramp(this.teleopLin, target.linear, T.accelLinear, T.decelLinear, dt);
+    this.teleopAng = ramp(this.teleopAng, target.angular, T.accelAngular, T.decelAngular, dt);
+    if (reason === 'none' && (this.teleopLin !== target.linear || this.teleopAng !== target.angular)) reason = 'accel';
+    this.limitedBy = reason;
+  }
+
+  /** Unicycle kinematics. angular.z > 0 turns left (counter-clockwise), compass heading decreases. */
+  private stepTeleopMotion(dt: number): void {
+    const degPerRad = 180 / Math.PI;
+    this.heading = normalizeDeg(this.heading - this.teleopAng * degPerRad * dt);
+    const d = this.teleopLin * dt;
+    if (d !== 0) this.pos = destination(this.pos, d > 0 ? this.heading : this.heading + 180, Math.abs(d));
+    this.speed = Math.abs(this.teleopLin);
+  }
+
+  teleopState(): TeleopState {
+    const active =
+      this.mode === 'manual' &&
+      this.lock === 'none' &&
+      (this.teleopLin !== 0 || this.teleopAng !== 0 || (this.now() - this.teleopCmdAt) / 1000 < MOCK_TELEOP.cmdTimeoutS);
+    return {
+      mode: this.mode,
+      active,
+      limitedBy: this.limitedBy,
+      maxLinear: MOCK_TELEOP.maxLinear,
+      maxAngular: MOCK_TELEOP.maxAngular,
+      lock: this.lock,
+      linear: this.teleopLin,
+      angular: this.teleopAng,
+    };
   }
 
   private stepMotion(dt: number): void {
@@ -231,6 +381,8 @@ export class MockSource implements RobotSource {
         total: this.waypoints.length,
         distanceM: this.distance,
       },
+      teleop: this.teleopState(),
+      teleopAt: this.now(),
     };
   }
 

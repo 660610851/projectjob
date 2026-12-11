@@ -26,14 +26,15 @@ const FIX_TEXT: Record<GpsFix, string> = { none: 'No fix', gps: 'GPS', dgps: 'DG
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// 26px: smaller than a waypoint badge (30px) so it never hides a waypoint number; drawn on top.
 const robotIcon = L.divIcon({
   className: 'robot-marker',
   html:
-    '<svg class="robot-icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">' +
-    '<circle cx="17" cy="17" r="15" class="robot-halo"/>' +
-    '<path d="M17 5 L25 27 L17 22 L9 27 Z" class="robot-arrow"/></svg>',
-  iconSize: [34, 34],
-  iconAnchor: [17, 17],
+    '<svg class="robot-icon" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">' +
+    '<circle cx="13" cy="13" r="11.5" class="robot-halo"/>' +
+    '<path d="M13 4 L19 20.5 L13 17 L7 20.5 Z" class="robot-arrow"/></svg>',
+  iconSize: [26, 26],
+  iconAnchor: [13, 13],
 });
 
 const iconCache = new Map<string, L.DivIcon>();
@@ -96,7 +97,7 @@ function RobotMarker({ robot, headingDeg }: { robot: LatLon; headingDeg: number 
       icon={robotIcon}
       keyboard={false}
       interactive={false}
-      zIndexOffset={1000}
+      zIndexOffset={10000}
     />
   );
 }

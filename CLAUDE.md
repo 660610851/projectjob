@@ -49,6 +49,7 @@ Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board 
 - [ ] GPS, IMU, 3 cameras and ESP32 servo nodes (ROS 2); dashboard already shows all 3 cameras (front, left, right USB webcams)
 - [ ] Tailscale on mini PC and laptop
 - [x] Dashboard v1 (mock data): map, waypoints, video player, telemetry, STOP
+- [x] Dashboard Manual mode: Auto | Manual switch, keyboard teleop (mock robot drivable), `/teleop/state` panel (`docs/teleop.md`); not yet tested against the robot
 - [ ] Dashboard real-robot integration: rosbridge, go2rtc, robot-side mission node + heartbeat watchdog
 - [ ] Nav2 GPS waypoint following + click-to-go
 - [ ] Safety: link watchdog, stop button

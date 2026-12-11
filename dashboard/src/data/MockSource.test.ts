@@ -110,3 +110,120 @@ describe('MockSource', () => {
     expect(got).toHaveLength(1);
   });
 });
+
+describe('MockSource manual driving', () => {
+  function makeManual() {
+    let clock = 0;
+    const mock = new MockSource({ random: seededRandom(7), now: () => clock, start, startHeadingDeg: 0 });
+    /** Hold a command at 20 Hz for `seconds` (sim steps at 10 Hz). */
+    const drive = (cmd: { linear: number; angular: number }, seconds: number) => {
+      for (let i = 0; i < Math.round(seconds / 0.05); i++) {
+        mock.sendTeleop(cmd);
+        clock += 50;
+        if (i % 2 === 1) mock.step(0.1);
+      }
+    };
+    const idle = (seconds: number) => {
+      for (let i = 0; i < Math.round(seconds / 0.1); i++) {
+        clock += 100;
+        mock.step(0.1);
+      }
+    };
+    return { mock, drive, idle };
+  }
+
+  it('ignores teleop in Auto', () => {
+    const { mock, drive } = makeManual();
+    drive({ linear: 0.5, angular: 0 }, 2);
+    expect(distanceM(mock.truePosition(), start)).toBe(0);
+    expect(mock.snapshot().teleop?.limitedBy).toBe('mode');
+  });
+
+  it('drives forward with an accel ramp, clamps to the robot limit, and stops after release', () => {
+    const { mock, drive, idle } = makeManual();
+    mock.setMode('manual');
+    drive({ linear: 0.25, angular: 0 }, 0.2);
+    expect(mock.snapshot().teleop?.limitedBy).toBe('accel');
+    drive({ linear: 3, angular: 0 }, 3);
+    const t = mock.snapshot();
+    expect(t.teleop?.linear).toBe(0.5); // robot cap, not 3
+    expect(t.teleop?.limitedBy).toBe('speed_limit');
+    expect(t.speedMps).toBe(0.5);
+    // Heading 0 = north: latitude increased.
+    expect(mock.truePosition().lat).toBeGreaterThan(start.lat);
+    // Release: 3 zeros, then silence; decel 1 m/s^2 stops within 0.5 s.
+    for (let i = 0; i < 3; i++) mock.sendTeleop({ linear: 0, angular: 0 });
+    idle(0.6);
+    expect(mock.snapshot().speedMps).toBe(0);
+    const p = mock.truePosition();
+    idle(2);
+    expect(distanceM(mock.truePosition(), p)).toBe(0);
+  });
+
+  it('turns left with positive angular.z (heading decreases) and moves in an arc', () => {
+    const { mock, drive } = makeManual();
+    mock.setMode('manual');
+    drive({ linear: 0.25, angular: 0.5 }, 2);
+    const h = mock.snapshot().teleop!;
+    expect(h.angular).toBeCloseTo(0.5);
+    const heading = mock.snapshot().headingDeg!;
+    expect(heading).toBeGreaterThan(270); // turned left from 0
+    expect(distanceM(mock.truePosition(), start)).toBeGreaterThan(0.2);
+  });
+
+  it('stops by itself when commands stop arriving (0.5 s timeout)', () => {
+    const { mock, drive, idle } = makeManual();
+    mock.setMode('manual');
+    drive({ linear: 0.5, angular: 0 }, 2);
+    idle(0.4);
+    expect(mock.snapshot().speedMps).toBeGreaterThan(0);
+    idle(0.8);
+    expect(mock.snapshot().speedMps).toBe(0);
+  });
+
+  it('latches STOP, needs clearStop and a re-arm (release keys) before driving again', () => {
+    const { mock, drive, idle } = makeManual();
+    mock.setMode('manual');
+    drive({ linear: 0.5, angular: 0 }, 1);
+    mock.stop();
+    expect(mock.snapshot().speedMps).toBe(0);
+    expect(mock.snapshot().teleop?.lock).toBe('stop');
+    const p = mock.truePosition();
+    drive({ linear: 0.5, angular: 0 }, 1);
+    expect(distanceM(mock.truePosition(), p)).toBe(0);
+    mock.clearStop();
+    drive({ linear: 0.5, angular: 0 }, 1); // key still held: ignored
+    expect(mock.snapshot().teleop?.limitedBy).toBe('rearm');
+    expect(distanceM(mock.truePosition(), p)).toBe(0);
+    mock.sendTeleop({ linear: 0, angular: 0 }); // keys released
+    idle(0.1);
+    drive({ linear: 0.5, angular: 0 }, 1);
+    expect(distanceM(mock.truePosition(), p)).toBeGreaterThan(0.1);
+  });
+
+  it('pauses a running mission on Manual and does not resume it on Auto', () => {
+    const { mock, idle } = makeManual();
+    mock.startMission([wp1]);
+    idle(3);
+    mock.setMode('manual');
+    expect(mock.snapshot().mission.state).toBe('paused');
+    idle(3);
+    mock.setMode('auto');
+    expect(mock.snapshot().mission.state).toBe('paused');
+    const p = mock.truePosition();
+    idle(3);
+    expect(distanceM(mock.truePosition(), p)).toBe(0);
+  });
+
+  it('engages a link lock and drops commands during a simulated link loss', () => {
+    const { mock, drive, idle } = makeManual();
+    mock.setMode('manual');
+    drive({ linear: 0.5, angular: 0 }, 1);
+    mock.simulateLinkDrop(2000);
+    idle(0.1);
+    expect(mock.snapshot().teleop?.lock).toBe('link');
+    expect(mock.snapshot().speedMps).toBe(0);
+    idle(2.5);
+    expect(mock.snapshot().teleop?.lock).toBe('none');
+  });
+});

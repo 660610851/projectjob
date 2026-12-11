@@ -8,6 +8,7 @@ type RosLib = typeof import('roslib');
 
 import type { Action, Ros, Topic } from 'roslib';
 import { enuYawToHeading, quaternionYaw } from '../lib/geo';
+import { parseTeleopState, type DriveMode, type TwistCmd } from '../lib/teleop';
 import { missionMode, rosTopics } from './rosTopics';
 import {
   Emitter,
@@ -77,6 +78,11 @@ export class RosSource implements RobotSource {
 
   private missionCmd: Topic<StringMsg> | null = null;
   private cmdVel: Topic<typeof zeroTwist> | null = null;
+  private stopTopic: Topic<Record<string, never>> | null = null;
+  private resumeTopic: Topic<Record<string, never>> | null = null;
+  private modeTopic: Topic<StringMsg> | null = null;
+  private teleopTopic: Topic<typeof zeroTwist> | null = null;
+  private mode: DriveMode = 'auto';
   private nav2: Action<unknown, unknown, unknown> | null = null;
   private nav2GoalId: string | undefined;
   private lastMission: MissionWaypoint[] = [];
@@ -151,6 +157,10 @@ export class RosSource implements RobotSource {
     this.topics = [];
     this.missionCmd = null;
     this.cmdVel = null;
+    this.stopTopic = null;
+    this.resumeTopic = null;
+    this.modeTopic = null;
+    this.teleopTopic = null;
     this.nav2 = null;
     if (this.ros) {
       this.ros.removeAllListeners();
@@ -225,6 +235,23 @@ export class RosSource implements RobotSource {
     this.missionCmd.advertise();
     this.cmdVel = this.topic<typeof zeroTwist>(ros, rosTopics.cmdVel);
     this.cmdVel.advertise();
+    this.stopTopic = this.topic<Record<string, never>>(ros, rosTopics.stop);
+    this.stopTopic.advertise();
+    this.resumeTopic = this.topic<Record<string, never>>(ros, rosTopics.resume);
+    this.resumeTopic.advertise();
+    this.teleopTopic = this.topic<typeof zeroTwist>(ros, rosTopics.teleopCmdVel);
+    this.teleopTopic.advertise();
+
+    // Mode: sent now and every second (the robot treats a silent mode as unknown after 3 s).
+    this.modeTopic = this.topic<StringMsg>(ros, rosTopics.mode);
+    this.modeTopic.advertise();
+    this.publishMode();
+    this.timers.push(setInterval(() => this.publishMode(), rosTopics.mode.periodMs));
+
+    this.topic<StringMsg>(ros, rosTopics.teleopState).subscribe((m) => {
+      const teleop = parseTeleopState(m.data);
+      if (teleop) this.update({ teleop, teleopAt: Date.now() });
+    });
 
     const heartbeat = this.topic<Record<string, never>>(ros, rosTopics.heartbeat);
     heartbeat.advertise();
@@ -296,7 +323,9 @@ export class RosSource implements RobotSource {
   }
 
   stop(): void {
-    // Zero twist first and repeatedly: this is the part that actually halts the wheels.
+    // /dashboard/stop latches the robot's stop lock: this is what halts the wheels.
+    this.stopTopic?.publish({});
+    // Legacy zero /cmd_vel (no longer wired to the Husky, harmless; see docs/teleop.md).
     for (let i = 0; i < STOP_REPEATS; i++) this.cmdVel?.publish(zeroTwist);
     this.sendCmd({ cmd: 'stop' });
     if (this.nav2 && this.nav2GoalId) this.nav2.cancelGoal(this.nav2GoalId);
@@ -304,6 +333,28 @@ export class RosSource implements RobotSource {
 
   resetMission(): void {
     this.sendCmd({ cmd: 'reset' });
+  }
+
+  setMode(mode: DriveMode): void {
+    const changed = mode !== this.mode;
+    this.mode = mode;
+    if (changed) this.publishMode();
+  }
+
+  private publishMode(): void {
+    this.modeTopic?.publish({ data: this.mode });
+  }
+
+  sendTeleop(cmd: TwistCmd): void {
+    if (this.mode !== 'manual') return;
+    this.teleopTopic?.publish({
+      linear: { x: cmd.linear, y: 0, z: 0 },
+      angular: { x: 0, y: 0, z: cmd.angular },
+    });
+  }
+
+  clearStop(): void {
+    this.resumeTopic?.publish({});
   }
 }
 

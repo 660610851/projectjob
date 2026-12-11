@@ -6,6 +6,8 @@
  *  - dark --stop (#DC2626) is a fill only (white on it: 4.83:1); red text uses --stop-text.
  *  - --control-border is a separate, stronger border for inputs/buttons (>= 3:1, WCAG 1.4.11);
  *    --border stays light for panel dividers.
+ *  - --manual marks Manual (keyboard) mode: text on --panel/--bg and white/--on-manual on it
+ *    meet 4.5:1 in both themes (see README "Theme").
  */
 
 :root,
@@ -32,6 +34,8 @@
   --focus: #1d4ed8;
   --trail: #15171c;
   --plan: #545966;
+  --manual: #0f766e;
+  --on-manual: #ffffff;
 }
 
 [data-theme='dark'] {
@@ -57,6 +61,8 @@
   --focus: #7aa2ff;
   --trail: #ecece8;
   --plan: #a2a6b0;
+  --manual: #2dd4bf;
+  --on-manual: #0b1220;
 }
 
 :root {

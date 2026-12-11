@@ -1,8 +1,9 @@
 /** Pure helpers that turn raw telemetry into what the status bar shows. */
 
 import type { ConnectionState, MissionStatus } from '../data/RobotSource';
+import type { DriveMode, TeleopState } from './teleop';
 
-export type Tone = 'neutral' | 'accent' | 'ok' | 'warn' | 'stop';
+export type Tone = 'neutral' | 'accent' | 'ok' | 'warn' | 'stop' | 'manual';
 
 export interface ModeView {
   label: string;
@@ -10,10 +11,21 @@ export interface ModeView {
   tone: Tone;
 }
 
-export function deriveMode(linkLost: boolean, mission: MissionStatus): ModeView {
+export function deriveMode(
+  linkLost: boolean,
+  mission: MissionStatus,
+  driveMode: DriveMode = 'auto',
+  teleop: TeleopState | null = null,
+): ModeView {
   const n = (mission.activeIndex ?? 0) + 1;
   const of = `waypoint ${Math.min(n, mission.total)} of ${mission.total}`;
   if (linkLost) return { label: 'LINK LOST', detail: 'no telemetry', tone: 'stop' };
+  if (driveMode === 'manual') {
+    if (teleop?.lock === 'stop') return { label: 'MANUAL', detail: 'STOP latched', tone: 'stop' };
+    if (teleop?.lock === 'link') return { label: 'MANUAL', detail: 'robot link lock', tone: 'stop' };
+    if (teleop?.lock === 'estop') return { label: 'MANUAL', detail: 'e-stop', tone: 'stop' };
+    return { label: 'MANUAL', detail: 'keyboard', tone: 'manual' };
+  }
   switch (mission.state) {
     case 'running':
       return { label: 'AUTO', detail: of, tone: 'accent' };

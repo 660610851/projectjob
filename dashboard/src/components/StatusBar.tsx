@@ -1,6 +1,7 @@
 import type { LinkLevel, ModeView } from '../lib/status';
 import { signalBars } from '../lib/status';
 import type { Theme } from '../hooks/useTheme';
+import type { DriveMode } from '../lib/teleop';
 import { MoonIcon, SunIcon } from './Icons';
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
   signalDbm: number | null;
   batteryPct: number | null;
   batteryV: number | null;
+  driveMode: DriveMode;
+  onDriveMode: (mode: DriveMode) => void;
   sourceLabel: string;
   theme: Theme;
   onToggleTheme: () => void;
@@ -63,6 +66,22 @@ export function StatusBar(p: Props) {
         </span>
       </div>
 
+      <div className="sb-item sb-drive" role="group" aria-label="Drive mode">
+        <div className="seg">
+          {(['auto', 'manual'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              className="seg-btn"
+              aria-pressed={p.driveMode === m}
+              onClick={() => p.driveMode !== m && p.onDriveMode(m)}
+            >
+              {m === 'auto' ? 'Auto' : 'Manual'}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className={`sb-item tone-${LINK_TONE[p.link]}`}>
         <span className="sb-label">Link</span>
         <span className="sb-value">
@@ -107,7 +126,9 @@ export function StatusBar(p: Props) {
       <div className="sb-item sb-source">
         <span className="sb-label">Source</span>
         <span className="sb-value">
-          <span className="source-label">{p.sourceLabel}</span>
+          <span className="source-label" title={p.sourceLabel}>
+            {p.sourceLabel}
+          </span>
           {p.onTestLinkDrop && (
             <button type="button" className="btn btn-quiet btn-small" onClick={p.onTestLinkDrop}>
               Test link loss

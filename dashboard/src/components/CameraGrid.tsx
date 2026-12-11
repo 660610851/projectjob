@@ -6,6 +6,7 @@
 
 import { useState } from 'react';
 import { config, videoSignalUrl, type Camera } from '../config';
+import { SegmentedControl } from './SegmentedControl';
 import { VideoPlayer } from './VideoPlayer';
 
 const STORAGE_KEY = 'husky.mainCamera';
@@ -45,6 +46,19 @@ export function CameraGrid({ cameras = config.cameras, disabledReason }: Props) 
       aria-label="Cameras"
       style={{ gridTemplateColumns: `repeat(${Math.max(1, small.length)}, minmax(0, 1fr))` }}
     >
+      {cameras.length > 1 && (
+        <div className="cam-toolbar" style={{ order: -1 }}>
+          <span className="cam-toolbar-label" aria-hidden="true">
+            Main camera
+          </span>
+          <SegmentedControl
+            label="Main camera"
+            options={cameras.map((c) => ({ value: c.stream, label: c.label }))}
+            value={main}
+            onChange={pick}
+          />
+        </div>
+      )}
       {cameras.map((cam) => {
         const isMain = cam.stream === main;
         const stream = isMain || !config.thumbSuffix ? cam.stream : cam.stream + config.thumbSuffix;

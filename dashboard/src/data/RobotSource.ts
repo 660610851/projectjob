@@ -2,6 +2,7 @@
 
 import type { LatLon } from '../lib/geo';
 import type { SourceKind } from '../config';
+import type { DriveMode, TeleopState, TwistCmd } from '../lib/teleop';
 
 export type MissionState = 'idle' | 'running' | 'paused' | 'stopped' | 'done';
 
@@ -35,6 +36,10 @@ export interface Telemetry {
   /** Round trip to the robot, ms. */
   latencyMs: number | null;
   mission: MissionStatus;
+  /** What the robot's teleop limiter accepts (/teleop/state), null until reported. */
+  teleop: TeleopState | null;
+  /** Local time (ms) `teleop` was last received; 0 if never. */
+  teleopAt: number;
 }
 
 export type ConnectionState = 'connecting' | 'connected' | 'disconnected';
@@ -63,6 +68,16 @@ export interface RobotSource {
   stop(): void;
   /** Forget mission progress (after the plan was edited). */
   resetMission(): void;
+
+  /** Auto (mission) or Manual (keyboard). Sources re-send it every second. */
+  setMode(mode: DriveMode): void;
+  /**
+   * One teleop velocity command. The caller sends at 20 Hz while a key is held and
+   * three zero commands on release. Ignored unless the mode is Manual.
+   */
+  sendTeleop(cmd: TwistCmd): void;
+  /** Clear a latched STOP on the robot (/dashboard/resume). */
+  clearStop(): void;
 }
 
 export const emptyMission: MissionStatus = { state: 'idle', activeIndex: null, total: 0, distanceM: 0 };
@@ -82,6 +97,8 @@ export function emptyTelemetry(): Telemetry {
     signalDbm: null,
     latencyMs: null,
     mission: emptyMission,
+    teleop: null,
+    teleopAt: 0,
   };
 }
 
