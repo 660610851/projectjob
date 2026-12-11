@@ -123,6 +123,14 @@ Decision: a **web app** in `dashboard/`, opened in any browser (laptop or phone)
 - A **mock data source** (the default) simulates the robot so the UI can be developed and demonstrated without hardware.
 - **"Field Daylight" theme**: dense instrument-style layout, IBM Plex Sans/Mono (self-hosted), a light theme for sunlight readability plus a matching warm-graphite dark mode, and WCAG AA contrast. STOP is always visible and bound to the Space key.
 
+## 6. AI perception and decisions
+
+The robot detects **people and obstacles** in its three cameras with AI (YOLO + a free-space check,
+OpenVINO on the Core Ultra NPU/iGPU) and a rule-based decision node turns detections into continue /
+slow / stop / ask-the-operator. The decision node only scales speed through a gate below `twist_mux`;
+STOP, the link watchdog and e-stop stay above it and never depend on AI. Full design, rules,
+topics and evaluation plan: [ai-decision.md](ai-decision.md).
+
 ## Roadmap
 
 1. [ ] ROS1<->ROS2 bridge: mini PC can drive the Husky (`cmd_vel`) and read battery and odometry.
@@ -132,7 +140,8 @@ Decision: a **web app** in `dashboard/`, opened in any browser (laptop or phone)
    - [ ] Dashboard on the real robot: rosbridge, go2rtc, robot-side mission and watchdog nodes.
 5. [ ] `robot_localization` + Nav2 GPS waypoint following; click-to-go on the dashboard map.
 6. [ ] Safety: link watchdog, dashboard stop button, e-stop status.
-7. [ ] Optional upgrades: RTK GPS; lidar or depth camera for obstacle avoidance.
+7. [ ] AI perception and decisions (people + obstacles): perception node, decision node, speed gate + `twist_mux`, dashboard overlays and decision log, evaluation. See `docs/ai-decision.md`.
+8. [ ] Optional upgrades: RTK GPS; lidar or depth camera for obstacle avoidance.
 
 ## Open questions
 

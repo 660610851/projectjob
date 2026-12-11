@@ -22,6 +22,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 ## Repository layout
 
 - `README.md`: project overview, mini PC setup, BIOS notes, progress checklist.
+- `docs/ai-decision.md`: AI perception (people + obstacles) and rule-based decision design; safety layer always overrides AI.
 - `docs/architecture.md`: system design and roadmap (waypoint navigation, WebRTC video, telemetry, Tailscale for remote access). Follow it; update it when the design changes.
 - `dashboard/`: operator web dashboard (React + TypeScript + Vite, react-leaflet, roslibjs). Mock data source by default (`VITE_SOURCE=mock|ros`). ROS topic names in `dashboard/src/data/rosTopics.ts`, theme tokens in `dashboard/src/styles/theme.css`. Check with `npm run build`, `npm run lint` and `npm test`. See `dashboard/README.md`.
 - `.claude/agents/`: project subagents. `ux-ui-designer` for dashboard UI/UX work, `ros-engineer` for ROS 2 / robot-side work. Delegate to them for work in their area.
@@ -39,7 +40,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 
 ## Status / next steps
 
-Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board (robot_localization + Nav2 GPS waypoints); video via GStreamer + Intel Quick Sync H.264 + WebRTC (go2rtc/MediaMTX), never ROS images across the network; telemetry via foxglove_bridge/rosbridge WebSocket; remote access via Tailscale; no raw DDS over the internet; link watchdog stops the robot.
+Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board (robot_localization + Nav2 GPS waypoints); video via GStreamer + Intel Quick Sync H.264 + WebRTC (go2rtc/MediaMTX), never ROS images across the network; telemetry via foxglove_bridge/rosbridge WebSocket; remote access via Tailscale; no raw DDS over the internet; link watchdog stops the robot; AI only for perception, decisions are rules, and AI can only slow or stop the robot (never overrides safety).
 
 - [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
 - [ ] ROS1 <-> ROS2 bridge to the Husky onboard PC (Docker)
@@ -49,3 +50,4 @@ Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board 
 - [ ] Dashboard real-robot integration: rosbridge, go2rtc, robot-side mission node + heartbeat watchdog
 - [ ] Nav2 GPS waypoint following + click-to-go
 - [ ] Safety: link watchdog, stop button
+- [ ] AI perception (people + obstacles, YOLO/OpenVINO) + rule-based decision node + speed gate; dashboard overlays and decision log (`docs/ai-decision.md`)
