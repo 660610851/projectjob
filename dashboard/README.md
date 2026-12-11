@@ -7,6 +7,15 @@ default, so it works with no hardware.
 
 ## Run
 
+Requires **Node.js 22 or newer** (Vite 8, Vitest 5 and ESLint 10 need it). Ubuntu 24.04's own
+`nodejs`/`npm` packages are Node 18 and too old; install Node 22 from NodeSource:
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs   # includes npm
+node -v                      # v22.x
+```
+
 ```bash
 cd dashboard
 npm install
