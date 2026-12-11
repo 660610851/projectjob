@@ -12,19 +12,19 @@ export interface ModeView {
 
 export function deriveMode(linkLost: boolean, mission: MissionStatus): ModeView {
   const n = (mission.activeIndex ?? 0) + 1;
-  const of = `Waypoint ${Math.min(n, mission.total)} of ${mission.total}`;
-  if (linkLost) return { label: 'LINK LOST', detail: 'No telemetry', tone: 'stop' };
+  const of = `waypoint ${Math.min(n, mission.total)} of ${mission.total}`;
+  if (linkLost) return { label: 'LINK LOST', detail: 'no telemetry', tone: 'stop' };
   switch (mission.state) {
     case 'running':
       return { label: 'AUTO', detail: of, tone: 'accent' };
     case 'paused':
       return { label: 'PAUSED', detail: of, tone: 'warn' };
     case 'stopped':
-      return { label: 'STOPPED', detail: 'Operator stop', tone: 'stop' };
+      return { label: 'STOPPED', detail: 'operator stop', tone: 'stop' };
     case 'done':
-      return { label: 'IDLE', detail: 'Mission complete', tone: 'ok' };
+      return { label: 'IDLE', detail: 'mission complete', tone: 'ok' };
     default:
-      return { label: 'IDLE', detail: 'No mission', tone: 'neutral' };
+      return { label: 'IDLE', detail: 'no mission', tone: 'neutral' };
   }
 }
 

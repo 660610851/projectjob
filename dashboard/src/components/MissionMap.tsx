@@ -26,16 +26,14 @@ const FIX_TEXT: Record<GpsFix, string> = { none: 'No fix', gps: 'GPS', dgps: 'DG
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// The robot marker (26px) is smaller than a waypoint badge (30px) and stays on top, so the robot
-// is always visible but only hides a waypoint number when it is almost on that waypoint.
 const robotIcon = L.divIcon({
   className: 'robot-marker',
   html:
-    '<svg class="robot-icon" width="26" height="26" viewBox="0 0 34 34" aria-hidden="true">' +
+    '<svg class="robot-icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">' +
     '<circle cx="17" cy="17" r="15" class="robot-halo"/>' +
     '<path d="M17 5 L25 27 L17 22 L9 27 Z" class="robot-arrow"/></svg>',
-  iconSize: [26, 26],
-  iconAnchor: [13, 13],
+  iconSize: [34, 34],
+  iconAnchor: [17, 17],
 });
 
 const iconCache = new Map<string, L.DivIcon>();
@@ -132,7 +130,7 @@ export function MissionMap(p: Props) {
   const fitPoints = useMemo(() => (p.robot ? [p.robot, ...p.waypoints] : p.waypoints), [p.robot, p.waypoints]);
 
   return (
-    <section className="card map-panel" aria-label="Mission map">
+    <section className="map-panel" aria-label="Mission map">
       <MapContainer
         center={[p.center.lat, p.center.lon]}
         zoom={18}

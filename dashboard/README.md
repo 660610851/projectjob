@@ -28,7 +28,7 @@ Other scripts:
 |---|---|
 | `npm run build` | Type-check (strict) and build to `dist/` |
 | `npm run lint` | ESLint (TypeScript + React hooks rules) |
-| `npm test` | Vitest unit tests (geo maths, waypoint reducer, mock robot, segmented-control keys) |
+| `npm test` | Vitest unit tests (geo maths, waypoint reducer, mock robot) |
 | `npm run preview` | Serve the built `dist/` on port 8080 |
 
 ## Configuration
@@ -47,13 +47,13 @@ Copy `.env.example` to `.env` (or `.env.local`) and edit. Values are baked in at
 
 Over Tailscale use the machine name (`husky-box`) or its `100.x` IP in these URLs.
 
-The active source is shown in the header ("Source Mock" or "Source ROS ws://...").
+The active source is shown in the status bar ("Source: Mock" or "Source: ROS ws://...").
 
 ### Mock vs ROS
 
 - **Mock** (`MockSource`): drives along the waypoints at about 0.8 m/s with a limited turn rate,
   drains the battery, adds ~0.3 m GPS noise and varies link latency with occasional spikes.
-  "Test link loss" in the header stops telemetry for 6 s to show the watchdog UI. There is no
+  "Test link loss" in the status bar stops telemetry for 6 s to show the watchdog UI. There is no
   simulated camera: the video panel says so instead of showing a fake image.
 - **ROS** (`RosSource`): connects to rosbridge with roslibjs, reconnects every 2 s, subscribes
   to the topics below, publishes a heartbeat at 2 Hz, and sends mission commands. roslib is loaded
@@ -65,7 +65,7 @@ The active source is shown in the header ("Source Mock" or "Source ROS ws://..."
   except while typing in a text field. No confirmation. In ROS mode it publishes a zero
   `Twist` on `/cmd_vel` three times, sends `{"cmd":"stop"}`, and cancels the Nav2 goal if one is active.
 - **Link watchdog (UI)**: if no telemetry arrives for more than 3 s the status bar shows
-  `LINK LOST` (red capsule), a red banner appears, values are greyed as stale and Start is disabled.
+  `LINK LOST`, a red banner appears, values are greyed as stale and Start is disabled.
   The robot must run its **own** watchdog on `/dashboard/heartbeat` and stop when it goes
   quiet; the dashboard cannot stop a robot it cannot reach.
 - Waypoints can be added (click the map, or "Add at robot"), dragged, renamed, reordered and
@@ -95,9 +95,8 @@ mission node that takes JSON commands, drives Nav2 `follow_gps_waypoints`, and p
 ## Video
 
 The video panel shows every camera in `VITE_CAMERAS`: one large view and the others as small
-views underneath. Pick the large view with the segmented control above it (Front | Left | Right,
-built from `VITE_CAMERAS`; Tab to it, then arrow keys), or click (or Tab + Enter) a small view.
-The choice is remembered. Players stay connected while views swap.
+views underneath. Click (or Tab + Enter) a small view to make it the large one; the choice is
+remembered. Players stay connected while views swap.
 
 Bandwidth: three streams at once over 4G add up (three 720p streams are about 6-12 Mbps). Give
 each camera a second, low-resolution go2rtc stream (e.g. `front_lo` at 480x270, 15 fps,
@@ -142,28 +141,12 @@ the map stays usable (markers, trail) without them.
 
 ## Theme
 
-"Field Daylight" hybrid: Field Daylight's colours, density and contrast with iOS-style shapes.
-Light by default (dark if the OS prefers dark), toggle in the header, saved in `localStorage`,
-applied before first paint by an inline script in `index.html`. Tokens (colours, radii, gaps) are
-in `src/styles/theme.css`; the full design rules are in `.claude/agents/ux-ui-designer.md`.
-
-- Header: large "Husky A200" title with the mode line above it (filled mode capsule + detail in
-  the same tone colour), status capsule chips on the right that wrap on phones.
-- Rounded cards (14px, 1px border, no blur or soft shadow) on the page background with 12px gaps
-  (8px on phones); telemetry as small rounded tiles; waypoints as an inset grouped list with
-  number badges (accent = next, green = done, neutral = planned) and status text.
-- Capsule buttons for map and secondary actions; Pause / Resume / Start and STOP are large 16px
-  rounded rectangles. Map overlay controls are solid panels with a subtle border.
-- Font stack `-apple-system, BlinkMacSystemFont, "IBM Plex Sans", system-ui, sans-serif`: SF on
-  Apple devices through the system font (SF is never bundled or linked), self-hosted IBM Plex
-  Sans elsewhere; IBM Plex Mono for coordinates; telemetry numbers use tabular figures.
-
-Every text/background pair meets WCAG AA. Changes made to reach it: light `--ok` darkened to
-`#147A3A`, dark red text uses `--stop-text #F87171` (the `#DC2626` fill only carries white text),
-and inputs and buttons use a separate `--control-border` with at least 3:1 contrast. Filled
-capsules and badges use `--on-ok` / `--on-warn` (white in light, near-black in dark), and the
-selected segment is marked by a `--control-border` outline (3:1 or more against the track) and
-bold text.
+"Field Daylight": light by default (dark if the OS prefers dark), toggle in the status bar,
+saved in `localStorage`, applied before first paint by an inline script in `index.html`.
+Tokens are in `src/styles/theme.css`. Every text/background pair meets WCAG AA. Changes made to
+reach it: light `--ok` darkened to `#147A3A`, dark red text uses `--stop-text #F87171` (the
+`#DC2626` fill only carries white text), and inputs and buttons use a separate `--control-border`
+with at least 3:1 contrast.
 
 ## Layout of `src/`
 
@@ -174,9 +157,8 @@ data/MockSource.ts     simulated robot
 data/RosSource.ts      roslibjs implementation
 data/rosTopics.ts      topic names and types (edit here)
 hooks/                 useRobot, useStopHotkey, useTheme, useNow
-lib/                   geo maths, waypoint reducer, status helpers, segmented-control keys (+ tests)
-components/            StatusBar (header), MissionMap, CameraGrid, SegmentedControl, VideoPlayer,
-                       TelemetryTiles, WaypointList, Controls, LinkBanner
+lib/                   geo maths, waypoint reducer, status helpers (+ tests)
+components/            StatusBar, MissionMap, VideoPlayer, TelemetryTiles, WaypointList, Controls, LinkBanner
 styles/                theme tokens and app CSS
 ```
 

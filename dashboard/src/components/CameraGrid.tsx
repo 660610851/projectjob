@@ -1,12 +1,11 @@
 /**
- * Shows every camera: one large view plus small views. The segmented control above the
- * views, or clicking a small view, picks the large one (remembered in localStorage). Players stay mounted while views swap, so a swap does not reconnect unless the
+ * Shows every camera: one large view plus small views. Clicking a small view makes it the
+ * large one. Players stay mounted while views swap, so a swap does not reconnect unless the
  * small views use separate low-resolution streams (config.thumbSuffix).
  */
 
 import { useState } from 'react';
 import { config, videoSignalUrl, type Camera } from '../config';
-import { SegmentedControl } from './SegmentedControl';
 import { VideoPlayer } from './VideoPlayer';
 
 const STORAGE_KEY = 'husky.mainCamera';
@@ -41,42 +40,34 @@ export function CameraGrid({ cameras = config.cameras, disabledReason }: Props) 
   const small = cameras.filter((c) => c.stream !== main);
 
   return (
-    <section className="card video-card" aria-label="Cameras">
-      {cameras.length > 1 && (
-        <div className="video-head">
-          <SegmentedControl
-            label="Main camera"
-            segments={cameras.map((c) => ({ value: c.stream, label: c.label }))}
-            value={main}
-            onChange={pick}
-          />
-        </div>
-      )}
-      <div className="video-panel" style={{ gridTemplateColumns: `repeat(${Math.max(1, small.length)}, minmax(0, 1fr))` }}>
-        {cameras.map((cam) => {
-          const isMain = cam.stream === main;
-          const stream = isMain || !config.thumbSuffix ? cam.stream : cam.stream + config.thumbSuffix;
-          const order = isMain ? 0 : small.indexOf(cam) + 1;
-          return (
-            <div key={cam.stream} className={isMain ? 'cam cam-main' : 'cam cam-small'} style={{ order }}>
-              <VideoPlayer
-                signalUrl={videoSignalUrl(stream)}
-                disabledReason={disabledReason}
-                label={cam.label}
-                compact={!isMain}
+    <section
+      className="video-panel"
+      aria-label="Cameras"
+      style={{ gridTemplateColumns: `repeat(${Math.max(1, small.length)}, minmax(0, 1fr))` }}
+    >
+      {cameras.map((cam) => {
+        const isMain = cam.stream === main;
+        const stream = isMain || !config.thumbSuffix ? cam.stream : cam.stream + config.thumbSuffix;
+        const order = isMain ? 0 : small.indexOf(cam) + 1;
+        return (
+          <div key={cam.stream} className={isMain ? 'cam cam-main' : 'cam cam-small'} style={{ order }}>
+            <VideoPlayer
+              signalUrl={videoSignalUrl(stream)}
+              disabledReason={disabledReason}
+              label={cam.label}
+              compact={!isMain}
+            />
+            {!isMain && (
+              <button
+                type="button"
+                className="cam-pick"
+                onClick={() => pick(cam.stream)}
+                aria-label={`Show ${cam.label} camera large`}
               />
-              {!isMain && (
-                <button
-                  type="button"
-                  className="cam-pick"
-                  onClick={() => pick(cam.stream)}
-                  aria-label={`Show ${cam.label} camera large`}
-                />
-              )}
-            </div>
-          );
-        })}
-      </div>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }
