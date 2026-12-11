@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import { config, videoSignalUrl } from './config';
+import { config } from './config';
 import { createSource } from './data/createSource';
 import { MockSource } from './data/MockSource';
 import { useNow } from './hooks/useNow';
@@ -14,7 +14,7 @@ import { LinkBanner } from './components/LinkBanner';
 import { MissionMap } from './components/MissionMap';
 import { StatusBar } from './components/StatusBar';
 import { TelemetryTiles } from './components/TelemetryTiles';
-import { VideoPlayer } from './components/VideoPlayer';
+import { CameraGrid } from './components/CameraGrid';
 import { WaypointList } from './components/WaypointList';
 
 const WAYPOINTS_KEY = 'husky-dashboard-waypoints';
@@ -88,7 +88,7 @@ export default function App() {
 
   const videoDisabledReason =
     source.kind === 'mock'
-      ? 'Mock data source: the camera is not simulated. Set VITE_SOURCE=ros to use go2rtc.'
+      ? 'Mock data source: cameras are not simulated. Set VITE_SOURCE=ros to use go2rtc.'
       : undefined;
 
   return (
@@ -124,7 +124,7 @@ export default function App() {
         />
 
         <aside className="side" aria-label="Robot details and controls">
-          <VideoPlayer signalUrl={videoSignalUrl()} disabledReason={videoDisabledReason} />
+          <CameraGrid disabledReason={videoDisabledReason} />
           <TelemetryTiles
             speedMps={t.speedMps}
             headingDeg={t.headingDeg}

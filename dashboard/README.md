@@ -40,8 +40,9 @@ Copy `.env.example` to `.env` (or `.env.local`) and edit. Values are baked in at
 | `VITE_SOURCE` | `mock` | `mock` = simulated robot, `ros` = rosbridge |
 | `VITE_ROSBRIDGE_URL` | `ws://husky-box:9090` | rosbridge_server WebSocket |
 | `VITE_GO2RTC_URL` | `http://husky-box:1984` | go2rtc HTTP API |
-| `VITE_GO2RTC_STREAM` | `camera` | go2rtc stream name |
-| `VITE_WHEP_URL` | (empty) | Optional full WHEP URL; overrides the two above |
+| `VITE_CAMERAS` | `front:Front,rear:Rear,gimbal:Gimbal` | Cameras as go2rtc `stream:Label`, comma separated; the first starts as the large view |
+| `VITE_GO2RTC_THUMB_SUFFIX` | (empty) | Optional low-res streams for the small views, e.g. `_lo` plays `front_lo`; empty = full stream |
+| `VITE_WHEP_URL` | (empty) | Optional WHEP URL template, `{stream}` is replaced; overrides `VITE_GO2RTC_URL` |
 
 Over Tailscale use the machine name (`husky-box`) or its `100.x` IP in these URLs.
 
@@ -92,8 +93,17 @@ mission node that takes JSON commands, drives Nav2 `follow_gps_waypoints`, and p
 
 ## Video
 
-`VideoPlayer` creates a receive-only `RTCPeerConnection`, POSTs the SDP offer
-(`Content-Type: application/sdp`) to `VITE_GO2RTC_URL/api/webrtc?src=VITE_GO2RTC_STREAM`
+The video panel shows every camera in `VITE_CAMERAS`: one large view and the others as small
+views underneath. Click (or Tab + Enter) a small view to make it the large one; the choice is
+remembered. Players stay connected while views swap.
+
+Bandwidth: three streams at once over 4G add up (three 720p streams are about 6-12 Mbps). Give
+each camera a second, low-resolution go2rtc stream (e.g. `front_lo` at 480x270, 15 fps,
+~300 kbps) and set `VITE_GO2RTC_THUMB_SUFFIX=_lo`, so only the large view is full quality.
+With a suffix set, swapping views reconnects the two players involved (about a second).
+
+Each view is a `VideoPlayer`, which creates a receive-only `RTCPeerConnection`, POSTs the SDP offer
+(`Content-Type: application/sdp`) to `VITE_GO2RTC_URL/api/webrtc?src=<stream>`
 (or to `VITE_WHEP_URL`), and plays the SDP answer. The overlay shows resolution, fps and an
 approximate latency (half the ICE round trip plus the jitter buffer, so capture and encode
 delay are not included). If it fails, it shows the reason and retries every 5 s.

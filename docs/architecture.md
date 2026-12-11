@@ -10,7 +10,7 @@ How the sensor box lets an operator, on any network, click waypoints on a map an
 [Laptop: dashboard]                                        [On the robot]
   map (click waypoints)               ┌──────────────── Sensor box ─────────────────┐
   live video + telemetry  <─ internet ─>  4G/5G router ── Mini PC (ROS 2 Jazzy)     │
-         ▲                 (VPN)      │                   ├─ GPS, IMU, camera       │
+         ▲                 (VPN)      │                   ├─ GPS, IMU, 3 cameras    │
          └─ home / phone network      │                   ├─ Nav2: plan + follow    │
                                       │                   └─ video + data to dash   │
                                       └────────────────────────┬────────────────────┘
@@ -54,7 +54,9 @@ Target: **720p-1080p at 30 fps with 0.15-0.4 s latency** over 4G/5G.
 
 Bandwidth: 720p30 ≈ 2-4 Mbps (recommended), 1080p30 ≈ 4-8 Mbps.
 
-Pipeline on the mini PC:
+**Three cameras** (default names `front`, `rear`, `gimbal`; the gimbal one is on the ESP32 servo). Each is its own go2rtc stream. Over 4G, three full streams add up (3 × 720p ≈ 6-12 Mbps), so each camera also gets a low-resolution stream (`<name>_lo`, e.g. 480×270, 15 fps, ~300 kbps): the dashboard plays the large view at full quality and the two small views from the `_lo` streams (≈ 3-4.5 Mbps in total).
+
+Pipeline on the mini PC (per camera):
 
 ```
 camera (USB 3, MJPEG/H.264, 30-60 fps)
@@ -62,6 +64,7 @@ camera (USB 3, MJPEG/H.264, 30-60 fps)
                        └─ H.264 encode on Intel Quick Sync (VA-API)
                             low latency: no B-frames, keyframe every 1-2 s, CBR
                             └─ go2rtc / MediaMTX ─> WebRTC ─> browser
+                       └─ (optional) low-res H.264 ─> go2rtc stream <name>_lo
 ```
 
 Rules:
@@ -109,14 +112,14 @@ Decision: a **web app** in `dashboard/`, opened in any browser (laptop or phone)
 - **React + TypeScript + Vite**, built to static files and **served from the mini PC** (port 8080, Caddy or `npx serve`). Nothing to install on the operator side.
 - **Leaflet** (`react-leaflet`) with OpenStreetMap tiles for the mission map: click to add waypoints, drag to move, robot marker, driven trail.
 - **roslibjs** over the rosbridge WebSocket for telemetry and commands. Topic names live in one file (`dashboard/src/data/rosTopics.ts`). Missions go to a small robot-side mission node as JSON (`/dashboard/mission_cmd`), which drives Nav2 `follow_gps_waypoints`. The dashboard publishes `/dashboard/heartbeat` at 2 Hz for the robot-side link watchdog, and a zero `cmd_vel` on STOP.
-- **Video**: a WebRTC player that talks to go2rtc (`/api/webrtc?src=` or WHEP). It never shows video sent over ROS.
+- **Video**: all three cameras at once, one large view plus two small views (click a small view to make it large). Each view is a WebRTC player that talks to go2rtc (`/api/webrtc?src=` or WHEP); cameras are configured with `VITE_CAMERAS`, low-res streams for the small views with `VITE_GO2RTC_THUMB_SUFFIX`. It never shows video sent over ROS.
 - A **mock data source** (the default) simulates the robot so the UI can be developed and demonstrated without hardware.
 - **"Field Daylight" theme**: dense instrument-style layout, IBM Plex Sans/Mono (self-hosted), a light theme for sunlight readability plus a matching warm-graphite dark mode, and WCAG AA contrast. STOP is always visible and bound to the Space key.
 
 ## Roadmap
 
 1. [ ] ROS1<->ROS2 bridge: mini PC can drive the Husky (`cmd_vel`) and read battery and odometry.
-2. [ ] Sensor nodes: GPS, IMU, camera; ESP32 camera servo.
+2. [ ] Sensor nodes: GPS, IMU, 3 cameras (go2rtc streams + `_lo` streams); ESP32 camera servo.
 3. [ ] Tailscale on mini PC and laptop.
 4. [x] Dashboard v1 (mock data): map with robot position, waypoints, video player (WebRTC), telemetry, STOP. See `dashboard/README.md`.
    - [ ] Dashboard on the real robot: rosbridge, go2rtc, robot-side mission and watchdog nodes.
@@ -128,5 +131,5 @@ Decision: a **web app** in `dashboard/`, opened in any browser (laptop or phone)
 
 - Does this Husky have an IMU and/or lidar fitted?
 - Which GPS module (standard or RTK)?
-- Which camera model?
+- Which camera models, where are the 3 cameras mounted, and which one is on the ESP32 servo?
 - Which router (4G or 5G SIM, external antenna)?

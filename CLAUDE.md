@@ -4,7 +4,7 @@ Context for Claude Code sessions working on this repository. Read `README.md` fo
 
 ## Project
 
-Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot reads a camera, GPS and an ESP32 (camera servo), runs object/road detection and decision-making, and talks to the Husky's onboard PC. An operator laptop shows a realtime web dashboard.
+Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot reads 3 cameras, GPS and an ESP32 (camera servo), runs object/road detection and decision-making, and talks to the Husky's onboard PC. An operator laptop shows a realtime web dashboard.
 
 ```
 [Laptop: dashboard]  <-WiFi->  [Mini PC: ROS 2 Jazzy]  <-LAN->  [Husky onboard PC: ROS1 Noetic]
@@ -41,7 +41,7 @@ Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board 
 
 - [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
 - [ ] ROS1 <-> ROS2 bridge to the Husky onboard PC (Docker)
-- [ ] GPS, IMU, camera and ESP32 servo nodes (ROS 2)
+- [ ] GPS, IMU, 3 cameras and ESP32 servo nodes (ROS 2); dashboard already shows all 3 cameras
 - [ ] Tailscale on mini PC and laptop
 - [x] Dashboard v1 (mock data): map, waypoints, video player, telemetry, STOP
 - [ ] Dashboard real-robot integration: rosbridge, go2rtc, robot-side mission node + heartbeat watchdog

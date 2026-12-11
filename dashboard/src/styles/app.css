@@ -509,12 +509,85 @@ input {
 /* ---------- Video ---------- */
 
 .video-panel {
-  position: relative;
   flex: none;
+  display: grid;
+  gap: 1px;
+  background: var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.cam {
+  position: relative;
   aspect-ratio: 16 / 9;
   background: var(--video-bg);
-  border-bottom: 1px solid var(--border);
   overflow: hidden;
+}
+
+.cam-main {
+  grid-column: 1 / -1;
+}
+
+.video-view {
+  position: absolute;
+  inset: 0;
+}
+
+.cam-pick {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cam-pick:hover {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.cam-pick:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.cam-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 2px var(--s2);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #f2f2ee;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cam-label .live-badge {
+  margin-left: calc(var(--s2) * -1);
+  border-radius: 4px 0 0 4px;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f87171;
+}
+
+.compact .video-overlay {
+  top: var(--s1);
+  left: var(--s1);
+  right: var(--s1);
+}
+
+.compact .video-empty {
+  padding: var(--s2);
+  padding-top: var(--s6);
+}
+
+.compact .video-empty-title {
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .video {

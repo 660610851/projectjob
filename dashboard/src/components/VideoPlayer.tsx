@@ -11,6 +11,10 @@ interface Props {
   signalUrl: string;
   /** When set, the player does not connect and shows this reason instead. */
   disabledReason?: string;
+  /** Camera name shown on the view. */
+  label: string;
+  /** Small view: shorter overlay and empty state. */
+  compact?: boolean;
 }
 
 type Phase = 'idle' | 'connecting' | 'live' | 'error';
@@ -65,7 +69,7 @@ async function readStats(pc: RTCPeerConnection, prev: { frames: number; t: numbe
   return { stats: out, sample: { frames, t: now } };
 }
 
-export function VideoPlayer({ signalUrl, disabledReason }: Props) {
+export function VideoPlayer({ signalUrl, disabledReason, label, compact = false }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState('');
@@ -141,29 +145,37 @@ export function VideoPlayer({ signalUrl, disabledReason }: Props) {
   const res = stats.width && stats.height ? `${stats.width}×${stats.height}` : '—';
 
   return (
-    <section className="video-panel" aria-label="Live video">
-      <video ref={videoRef} className={showVideo ? 'video' : 'video hidden'} autoPlay playsInline muted />
-      {showVideo ? (
-        <div className="video-overlay">
-          <span className="live-badge">LIVE</span>
+    <div className={compact ? 'video-view compact' : 'video-view'}>
+      <video ref={videoRef} className={showVideo ? 'video' : 'video hidden'} autoPlay playsInline muted aria-label={`${label} camera`} />
+      <div className="video-overlay">
+        <span className="cam-label">
+          {showVideo && !compact && <span className="live-badge">LIVE</span>}
+          {showVideo && compact && <span className="live-dot" aria-hidden="true" />}
+          {label}
+          {showVideo && compact && <span className="visually-hidden"> live</span>}
+        </span>
+        {showVideo && !compact && (
           <span className="video-stats num">
             {res} · {stats.fps === null ? '—' : Math.round(stats.fps)} fps ·{' '}
             {stats.latencyMs === null ? '—' : `~${Math.round(stats.latencyMs)}`} ms
           </span>
-        </div>
-      ) : (
+        )}
+      </div>
+      {!showVideo && (
         <div className="video-empty">
           <span className="video-empty-title">
-            {disabledReason ? 'No video' : phase === 'connecting' || phase === 'idle' ? 'Connecting to video…' : 'No video'}
+            {disabledReason ? 'No video' : phase === 'connecting' || phase === 'idle' ? 'Connecting…' : 'No video'}
           </span>
-          <span className="video-empty-reason">{disabledReason ?? (phase === 'error' ? error : signalUrl)}</span>
-          {!disabledReason && phase === 'error' && (
+          {!compact && (
+            <span className="video-empty-reason">{disabledReason ?? (phase === 'error' ? error : signalUrl)}</span>
+          )}
+          {!compact && !disabledReason && phase === 'error' && (
             <button type="button" className="btn btn-quiet btn-small" onClick={retry}>
               Retry now
             </button>
           )}
         </div>
       )}
-    </section>
+    </div>
   );
 }
