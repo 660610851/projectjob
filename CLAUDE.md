@@ -53,5 +53,5 @@ Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board 
 - [ ] Dashboard real-robot integration: rosbridge, go2rtc, robot-side mission node + heartbeat watchdog
 - [ ] Nav2 GPS waypoint following + click-to-go
 - [ ] Safety: link watchdog, stop button
-- [ ] Keyboard teleop (Manual mode): robot side written and unit tested (`ros2_ws/src/husky_teleop_safety`, `docs/teleop.md`), not yet tested on the robot; dashboard side pending
+- [ ] Keyboard teleop (Manual mode): robot side written and unit tested (`ros2_ws/src/husky_teleop_safety`, `docs/teleop.md`), dashboard side done (Manual mode); not yet tested on the robot
 - [ ] AI perception (people + obstacles, YOLO/OpenVINO) + rule-based decision node + speed gate; dashboard overlays and decision log (`docs/ai-decision.md`)
