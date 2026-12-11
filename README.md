@@ -44,6 +44,9 @@ BIOS notes (MSI): Boot > UEFI Hard Disk Drive BBS Priorities must list `ubuntu` 
 
 ## Progress
 
+Design and full roadmap: [docs/architecture.md](docs/architecture.md).
+
+
 - [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
 - [ ] Connect mini PC to the Husky onboard PC (ROS1 bridge)
 - [ ] Camera, GPS, ESP32 servo nodes

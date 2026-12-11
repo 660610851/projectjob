@@ -1,0 +1,120 @@
+# System architecture and plan
+
+How the sensor box lets an operator, on any network, click waypoints on a map and have the Husky drive to them, while watching live video and robot telemetry.
+
+**Core principle:** the robot thinks and drives on board. The operator laptop only sends high-level commands (a list of waypoints, start/stop) and receives video and data. A slow or dropped internet link never leaves the robot without control.
+
+## Overview
+
+```
+[Laptop: dashboard]                                        [On the robot]
+  map (click waypoints)               ┌──────────────── Sensor box ─────────────────┐
+  live video + telemetry  <─ internet ─>  4G/5G router ── Mini PC (ROS 2 Jazzy)     │
+         ▲                 (VPN)      │                   ├─ GPS, IMU, camera       │
+         └─ home / phone network      │                   ├─ Nav2: plan + follow    │
+                                      │                   └─ video + data to dash   │
+                                      └────────────────────────┬────────────────────┘
+                                                               │ LAN (robot router)
+                                                   Husky onboard PC (ROS1 Noetic)
+                                                   motors, odometry, battery
+```
+
+| Machine | Runs |
+|---|---|
+| Mini PC (`husky-box`) | ROS 2 Jazzy: sensor drivers, `robot_localization`, Nav2, detection, ROS1<->ROS2 bridge (Docker), `foxglove_bridge` or `rosbridge`, video streaming (GStreamer + go2rtc/MediaMTX), Tailscale |
+| Husky onboard PC | ROS1 Noetic: Clearpath base driver (motors, odometry, battery, e-stop status) |
+| Laptop | Web dashboard in a browser, Tailscale; Foxglove for debugging |
+
+## 1. Click-to-go waypoint navigation
+
+Flow:
+
+1. The operator clicks points on the dashboard map (Leaflet). The dashboard sends the list of lat/lon waypoints to the mini PC.
+2. `robot_localization` fuses GPS, IMU and Husky wheel odometry (`ekf_node` + `navsat_transform_node`) into a pose in a local map frame.
+3. Nav2's GPS waypoint following (`follow_gps_waypoints`) converts the waypoints to map poses and drives through them in order.
+4. Nav2 publishes `cmd_vel`. The bridge forwards it to the Husky base driver on ROS1.
+
+Hardware requirements and notes:
+
+- **Heading source is required.** GPS alone gives position, not heading. Use an IMU with magnetometer (the Husky's own IMU if fitted), or a dual-antenna GPS.
+- **GPS accuracy.** Standard GPS is off by 2-5 m: fine for open fields only. For narrow paths use **RTK GPS** (e.g. u-blox ZED-F9P with an NTRIP correction service): centimetre level.
+- **Obstacles.** Without a lidar or depth camera the robot drives straight between waypoints and avoids nothing. Add one before using it near people or objects; Nav2 then uses it in its costmaps.
+- **Safety.** A physical e-stop on the robot, a stop button on the dashboard, and a **link watchdog**: if no heartbeat from the dashboard for N seconds (e.g. 2-3 s), the robot stops (or finishes the current waypoint and holds, configurable).
+
+## 2. Live video
+
+Target: **720p-1080p at 30 fps with 0.15-0.4 s latency** over 4G/5G.
+
+| Method | Smoothness | Latency | Use |
+|---|---|---|---|
+| **WebRTC + hardware H.264** (chosen) | 30 fps (60 on good links) | 0.15-0.4 s | Production |
+| MJPEG (`web_video_server`) | 5-15 fps, stutters on weak links | 0.5-2 s | Early testing only |
+| Images over rosbridge | 2-10 fps | > 1 s | Do not use |
+| HLS / RTMP live streaming | Smooth | 5-30 s | Unusable for driving |
+
+Bandwidth: 720p30 ≈ 2-4 Mbps (recommended), 1080p30 ≈ 4-8 Mbps.
+
+Pipeline on the mini PC:
+
+```
+camera (USB 3, MJPEG/H.264, 30-60 fps)
+  └─ GStreamer ── tee ─┬─ ROS 2 image topic ─> detection (local only)
+                       └─ H.264 encode on Intel Quick Sync (VA-API)
+                            low latency: no B-frames, keyframe every 1-2 s, CBR
+                            └─ go2rtc / MediaMTX ─> WebRTC ─> browser
+```
+
+Rules:
+
+- Keep video **out of ROS across the network**. ROS image topics stay on the robot for detection; the operator gets the WebRTC stream.
+- Prefer keeping the frame rate over resolution when bandwidth drops (WebRTC adapts bitrate automatically).
+- Expect short blur or stutter on cell tower handovers while moving; WebRTC recovers on its own.
+
+## 3. Telemetry
+
+Shown on the dashboard, over `foxglove_bridge` or `rosbridge` (WebSocket) with `roslibjs`:
+
+- From the Husky (via bridge): battery, speed, distance travelled, motor/driver status, temperatures, e-stop state.
+- From the mini PC: GPS position and fix quality (incl. RTK status), heading, current/next waypoint, Nav2 state, detection results, CPU/temperature, 4G/5G signal strength.
+
+Send telemetry at modest rates (1-10 Hz) to keep bandwidth low.
+
+## 4. Working across different networks
+
+A 4G/5G SIM is normally behind carrier-grade NAT (no public IP), so the laptop cannot connect to the robot directly.
+
+| Option | Effort | Notes |
+|---|---|---|
+| **Tailscale** (chosen) | Very easy | Install on mini PC and laptop; both get stable private IPs and see each other through CGNAT. SSH, dashboard and video all work. Free tier is enough. |
+| ZeroTier | Easy | Same idea. |
+| Cloud relay (VPS + WebSocket/MQTT) | Medium | Robot connects out to a server; anyone with the URL can view. Needs a rented server. |
+| Port forwarding | Usually impossible | Blocked by CGNAT. |
+
+Rules:
+
+- **Do not run raw ROS 2 DDS across the internet.** DDS relies on multicast, which VPNs handle badly, and it is bandwidth heavy. All ROS stays on the robot; the dashboard talks WebSocket (telemetry, commands) and WebRTC (video) to the mini PC's Tailscale IP. If ROS 2 across networks is ever needed, use Zenoh (`rmw_zenoh`).
+- Check `tailscale status` shows a **direct** connection, not `relay` (DERP); relayed links add latency and limit bandwidth.
+- Joystick teleop over the internet is laggy and unsafe: use waypoints as the main control, joystick only at low speed and always behind the link watchdog.
+
+Network hardware:
+
+- Mini PC to router by **Ethernet**, not WiFi.
+- Router with an **external antenna** mounted high on the robot; prefer **5G** where available (much faster upload).
+- Measure upload speed where the robot will operate: at least 5 Mbps for smooth 720p.
+
+## Roadmap
+
+1. [ ] ROS1<->ROS2 bridge: mini PC can drive the Husky (`cmd_vel`) and read battery and odometry.
+2. [ ] Sensor nodes: GPS, IMU, camera; ESP32 camera servo.
+3. [ ] Tailscale on mini PC and laptop.
+4. [ ] Dashboard v1: map with robot position, live video (WebRTC), telemetry.
+5. [ ] `robot_localization` + Nav2 GPS waypoint following; click-to-go on the dashboard map.
+6. [ ] Safety: link watchdog, dashboard stop button, e-stop status.
+7. [ ] Optional upgrades: RTK GPS; lidar or depth camera for obstacle avoidance.
+
+## Open questions
+
+- Does this Husky have an IMU and/or lidar fitted?
+- Which GPS module (standard or RTK)?
+- Which camera model?
+- Which router (4G or 5G SIM, external antenna)?

@@ -22,6 +22,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 ## Repository layout
 
 - `README.md`: project overview, mini PC setup, BIOS notes, progress checklist.
+- `docs/architecture.md`: system design and roadmap (waypoint navigation, WebRTC video, telemetry, Tailscale for remote access). Follow it; update it when the design changes.
 - `minipc/setup_minipc.sh`: one-time, idempotent setup of the mini PC (system update, ROS 2 Jazzy, Docker, groups, `.bashrc`). Run with `sudo bash minipc/setup_minipc.sh`.
 - `.gitattributes`: forces LF line endings for `*.sh` (scripts are edited on Windows too).
 
@@ -34,7 +35,12 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 
 ## Status / next steps
 
+Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board (robot_localization + Nav2 GPS waypoints); video via GStreamer + Intel Quick Sync H.264 + WebRTC (go2rtc/MediaMTX), never ROS images across the network; telemetry via foxglove_bridge/rosbridge WebSocket; remote access via Tailscale; no raw DDS over the internet; link watchdog stops the robot.
+
 - [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
 - [ ] ROS1 <-> ROS2 bridge to the Husky onboard PC (Docker)
-- [ ] Camera, GPS and ESP32 servo nodes (ROS 2)
-- [ ] Web dashboard on the laptop
+- [ ] GPS, IMU, camera and ESP32 servo nodes (ROS 2)
+- [ ] Tailscale on mini PC and laptop
+- [ ] Dashboard v1: map, live video, telemetry
+- [ ] Nav2 GPS waypoint following + click-to-go
+- [ ] Safety: link watchdog, stop button
