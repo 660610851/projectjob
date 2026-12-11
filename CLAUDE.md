@@ -36,7 +36,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 - Scripts and code run on the mini PC itself; this cloud session cannot reach the robot, so hardware steps must be tested by the user.
 - Keep the README "Progress" checklist up to date when a milestone is done.
 - Docs and comments in English; the user may write to Claude in Thai.
-- Dashboard UI follows the "Field Daylight" rules: no gradients, blur, glow or emoji; 1px borders on a 4px grid; one accent colour only for the active/next item; status colour always paired with text; WCAG AA contrast in both themes.
+- Dashboard UI follows the "Field Daylight" hybrid rules (full list in `.claude/agents/ux-ui-designer.md`): Field Daylight colours and density plus iOS-style shapes (rounded 14px cards with 1px borders, capsule buttons, large title header, segmented control, inset grouped lists); font stack `-apple-system, BlinkMacSystemFont, "IBM Plex Sans"` (never bundle SF fonts or SF Symbols); no gradients, blur/glass, glow, emoji or purple; 4px grid; one accent colour only for the active/next item; status colour always paired with text; WCAG AA contrast in both themes.
 
 ## Status / next steps
 

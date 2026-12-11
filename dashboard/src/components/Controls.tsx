@@ -43,7 +43,7 @@ export function Controls(p: Props) {
   }
 
   return (
-    <div className="controls" role="group" aria-label="Mission controls">
+    <div className="card controls" role="group" aria-label="Mission controls">
       <div className="controls-primary">
         {primary}
         {p.startBlockedReason && !running && !paused && (

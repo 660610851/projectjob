@@ -13,18 +13,39 @@ An operator drives a field robot remotely: outdoors in sunlight on a laptop or p
 sometimes with gloves and in a hurry. Every decision serves: see robot state at a glance, act fast,
 never be unsure whether the robot is moving. Safety beats looks.
 
-## Design system: "Field Daylight"
-- Tokens live in `dashboard/src/styles/theme.css`; use them, never hard-code colours in components.
+## Design system: "Field Daylight" hybrid
+Field Daylight's colours, density, sunlight readability and contrast, with a few iOS-style shapes.
+- Tokens live in `dashboard/src/styles/theme.css`; use them, never hard-code colours or radii in
+  components.
 - Light theme is the default (sunlight readability); dark mode is the same system in warm graphite.
-- IBM Plex Sans for UI, IBM Plex Mono with tabular numbers for values and coordinates; units smaller
-  and muted.
-- Instrument-panel style (aircraft, marine, industrial): dense, information first, 1px borders and
-  spacing on a 4px grid to separate areas. Radius at most 10px on panels and 8px on controls.
+- Font stack `-apple-system, BlinkMacSystemFont, "IBM Plex Sans", system-ui, sans-serif` (SF on
+  Apple devices through the system font, self-hosted IBM Plex Sans elsewhere). Never bundle or link
+  SF Pro or SF Symbols (Apple licence); icons are our own inline SVG. Telemetry values use the UI
+  font with `font-variant-numeric: tabular-nums` (`.tnum`); coordinates and machine strings use
+  IBM Plex Mono (`.num`). Units smaller and muted.
+- Dense, information first, spacing on a 4px grid. Areas are rounded cards (`.card`,
+  `--radius-card` 14px, 1px `--border`, `--panel-2` background) on the page background with
+  `--gap` (12px desktop, 8px phone) between them. No shadow, or at most a 1-2px blur in light mode.
+- Radii: cards 14px, telemetry tiles / grouped list / map overlay buttons 12px (`--radius-tile`),
+  inputs 10px, Pause/Resume/Start/STOP 16px (`--radius-big-button`).
+- Capsule (`--radius-pill`) buttons for map and secondary actions (Add at robot, Clear, Test link
+  loss) and for status chips. Small capsules are 36px tall but keep a 44px hit area (`.btn-small`).
+- Header: large bold title (robot name, 28px desktop, 22px phone) with the mode line above it: a
+  filled mode capsule (AUTO accent, PAUSED warn, STOPPED / LINK LOST stop, IDLE neutral or ok) plus
+  the detail text in the same tone. Status as compact capsule chips on the right that wrap. The
+  header stays about 60px tall on desktop.
+- Choices between a few views use a segmented control (`SegmentedControl`: radiogroup, roving
+  tabindex, arrow keys / Home / End); the selected segment has a border and bold text, not colour
+  alone.
+- Lists are inset grouped lists: rounded `--panel` container, inset hairline separators, number
+  badge (accent = next, ok = done, neutral = planned) plus status text. No decorative chevrons
+  unless a row actually opens something.
+- Map overlay controls are solid `--panel` with a subtle border. Never backdrop blur or glass.
 - One accent colour, only for the active or next thing. Status colour is always paired with text.
 
 ## Never (it reads as AI-generated)
-Gradients, glassmorphism or blur, glowing or soft drop shadows on cards, emoji, purple,
-pill-shaped everything, hero headings, decorative icons, grids of floating cards, generic
+Gradients, glassmorphism or backdrop blur, glowing or soft drop shadows, emoji, purple, hero
+headings (the header's large title is the one allowed large type), decorative icons, generic
 "dashboard template" looks, filler copy.
 
 ## Always
@@ -42,7 +63,7 @@ pill-shaped everything, hero headings, decorative icons, grids of floating cards
 3. Verify: `npm run build`, `npm run lint`, `npm test` in `dashboard/` must pass.
 4. Look at it: run `npx vite preview` (after build) or `npm run dev`, and take Playwright
    screenshots (Chromium is preinstalled; `require('playwright')` works; never run
-   `playwright install`) at 1440x900 light, 1440x900 dark and 390x844 light. Look at them and fix
+   `playwright install`) at 1440x900 light, 1440x900 dark, 390x844 light and 390x844 dark. Look at them and fix
    problems before reporting. Map tiles may be blocked in a sandbox; judge the layout.
 5. Update `dashboard/README.md` (and `docs/architecture.md` if a design decision changed).
 6. Report what changed, what you checked, screenshot paths, and anything you could not verify.

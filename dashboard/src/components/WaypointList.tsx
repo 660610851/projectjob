@@ -16,18 +16,18 @@ const STATUS_LABEL: Record<WaypointStatus, string> = { done: 'Done', next: 'Next
 
 export function WaypointList({ waypoints, activeIndex, editable, canAddAtRobot, onAddAtRobot, dispatch }: Props) {
   return (
-    <section className="waypoints" aria-labelledby="wp-heading">
+    <section className="card waypoints" aria-labelledby="wp-heading">
       <div className="panel-head">
         <h2 id="wp-heading" className="panel-title">
           Waypoints <span className="num muted">{waypoints.length}</span>
         </h2>
         <div className="panel-actions">
-          <button type="button" className="btn btn-quiet btn-small" onClick={onAddAtRobot} disabled={!editable || !canAddAtRobot}>
+          <button type="button" className="btn btn-small" onClick={onAddAtRobot} disabled={!editable || !canAddAtRobot}>
             Add at robot
           </button>
           <button
             type="button"
-            className="btn btn-quiet btn-small"
+            className="btn btn-small"
             onClick={() => dispatch({ type: 'clear' })}
             disabled={!editable || waypoints.length === 0}
           >
@@ -39,7 +39,8 @@ export function WaypointList({ waypoints, activeIndex, editable, canAddAtRobot, 
       {waypoints.length === 0 ? (
         <p className="empty">No waypoints yet. Click the map to add the first one.</p>
       ) : (
-        <ol className="wp-list">
+        <div className="wp-scroll">
+          <ol className="wp-list">
           {waypoints.map((w, i) => {
             const status = waypointStatus(i, activeIndex);
             const label = w.name || defaultName(i);
@@ -101,7 +102,8 @@ export function WaypointList({ waypoints, activeIndex, editable, canAddAtRobot, 
               </li>
             );
           })}
-        </ol>
+          </ol>
+        </div>
       )}
     </section>
   );
