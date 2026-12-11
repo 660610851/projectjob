@@ -54,7 +54,14 @@ Target: **720p-1080p at 30 fps with 0.15-0.4 s latency** over 4G/5G.
 
 Bandwidth: 720p30 ≈ 2-4 Mbps (recommended), 1080p30 ≈ 4-8 Mbps.
 
-**Three cameras** (default names `front`, `rear`, `gimbal`; the gimbal one is on the ESP32 servo). Each is its own go2rtc stream. Over 4G, three full streams add up (3 × 720p ≈ 6-12 Mbps), so each camera also gets a low-resolution stream (`<name>_lo`, e.g. 480×270, 15 fps, ~300 kbps): the dashboard plays the large view at full quality and the two small views from the `_lo` streams (≈ 3-4.5 Mbps in total).
+**Three cameras: front, left and right**, plain USB webcams (go2rtc stream names `front`, `left`, `right`). Each is its own go2rtc stream.
+
+USB webcam notes:
+
+- Capture in **MJPEG** (e.g. 1280×720 at 30 fps), not raw YUYV: raw 720p from three cameras overflows a USB 2.0 controller, MJPEG does not. Check modes with `v4l2-ctl --list-formats-ext -d /dev/videoN`.
+- Spread the cameras over different USB ports (ideally different controllers; see `lsusb -t`) and use a powered hub only if needed.
+- `/dev/video*` numbers change between boots: open cameras by their stable path, `/dev/v4l/by-path/...` (fixed per physical port, works even for identical webcams) or `/dev/v4l/by-id/...`, and label which port is front, left and right.
+- Decode MJPEG and re-encode to H.264 on Intel Quick Sync (VA-API) so the CPU stays free for detection; three 720p30 encodes are well within the iGPU's capacity. Over 4G, three full streams add up (3 × 720p ≈ 6-12 Mbps), so each camera also gets a low-resolution stream (`<name>_lo`, e.g. 480×270, 15 fps, ~300 kbps): the dashboard plays the large view at full quality and the two small views from the `_lo` streams (≈ 3-4.5 Mbps in total).
 
 Pipeline on the mini PC (per camera):
 
@@ -131,5 +138,5 @@ Decision: a **web app** in `dashboard/`, opened in any browser (laptop or phone)
 
 - Does this Husky have an IMU and/or lidar fitted?
 - Which GPS module (standard or RTK)?
-- Which camera models, where are the 3 cameras mounted, and which one is on the ESP32 servo?
+- Which of the three cameras (if any) is on the ESP32 servo?
 - Which router (4G or 5G SIM, external antenna)?

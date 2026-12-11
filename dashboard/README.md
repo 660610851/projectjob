@@ -40,7 +40,8 @@ Copy `.env.example` to `.env` (or `.env.local`) and edit. Values are baked in at
 | `VITE_SOURCE` | `mock` | `mock` = simulated robot, `ros` = rosbridge |
 | `VITE_ROSBRIDGE_URL` | `ws://husky-box:9090` | rosbridge_server WebSocket |
 | `VITE_GO2RTC_URL` | `http://husky-box:1984` | go2rtc HTTP API |
-| `VITE_CAMERAS` | `front:Front,rear:Rear,gimbal:Gimbal` | Cameras as go2rtc `stream:Label`, comma separated; the first starts as the large view |
+| `VITE_CAMERAS` | `front:Front,left:Left,right:Right` | Cameras as go2rtc `stream:Label`, comma separated; the first starts as the large view |
+| `VITE_MOCK_VIDEO` | `false` | `true` shows real go2rtc cameras while the robot is mocked (test cameras on a laptop) |
 | `VITE_GO2RTC_THUMB_SUFFIX` | (empty) | Optional low-res streams for the small views, e.g. `_lo` plays `front_lo`; empty = full stream |
 | `VITE_WHEP_URL` | (empty) | Optional WHEP URL template, `{stream}` is replaced; overrides `VITE_GO2RTC_URL` |
 
@@ -101,6 +102,10 @@ Bandwidth: three streams at once over 4G add up (three 720p streams are about 6-
 each camera a second, low-resolution go2rtc stream (e.g. `front_lo` at 480x270, 15 fps,
 ~300 kbps) and set `VITE_GO2RTC_THUMB_SUFFIX=_lo`, so only the large view is full quality.
 With a suffix set, swapping views reconnects the two players involved (about a second).
+
+To try the cameras without the robot, run go2rtc on the same machine with
+`video/go2rtc.example.yaml` (see `video/README.md`), then create `.env.local` with
+`VITE_GO2RTC_URL=http://localhost:1984` and `VITE_MOCK_VIDEO=true`, and restart `npm run dev`.
 
 Each view is a `VideoPlayer`, which creates a receive-only `RTCPeerConnection`, POSTs the SDP offer
 (`Content-Type: application/sdp`) to `VITE_GO2RTC_URL/api/webrtc?src=<stream>`

@@ -39,12 +39,14 @@ export const config = {
   rosbridgeUrl: str(env.VITE_ROSBRIDGE_URL, 'ws://husky-box:9090'),
   go2rtcUrl: str(env.VITE_GO2RTC_URL, 'http://husky-box:1984').replace(/\/+$/, ''),
   /** Cameras shown in the video panel, in order. The first is the large view at start. */
-  cameras: parseCameras(str(env.VITE_CAMERAS, 'front:Front,rear:Rear,gimbal:Gimbal')),
+  cameras: parseCameras(str(env.VITE_CAMERAS, 'front:Front,left:Left,right:Right')),
   /**
    * Optional suffix for a low-resolution go2rtc stream used by the small views,
    * e.g. "_lo" plays "front_lo" in a thumbnail. Empty: thumbnails use the full stream.
    */
   thumbSuffix: str(env.VITE_GO2RTC_THUMB_SUFFIX, ''),
+  /** Show real go2rtc cameras even with the mock robot (for testing cameras without the robot). */
+  mockVideo: str(env.VITE_MOCK_VIDEO, 'false') === 'true',
   /** Optional WHEP URL template with {stream}; when set it is used instead of go2rtc's /api/webrtc. */
   whepUrl: str(env.VITE_WHEP_URL, ''),
   robotName: 'Husky A200',

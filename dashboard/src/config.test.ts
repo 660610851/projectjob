@@ -3,10 +3,10 @@ import { parseCameras, videoSignalUrl } from './config';
 
 describe('parseCameras', () => {
   it('parses stream:label pairs in order', () => {
-    expect(parseCameras('front:Front,rear:Rear,gimbal:Gimbal')).toEqual([
+    expect(parseCameras('front:Front,left:Left,right:Right')).toEqual([
       { stream: 'front', label: 'Front' },
-      { stream: 'rear', label: 'Rear' },
-      { stream: 'gimbal', label: 'Gimbal' },
+      { stream: 'left', label: 'Left' },
+      { stream: 'right', label: 'Right' },
     ]);
   });
 

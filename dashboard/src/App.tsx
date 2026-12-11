@@ -87,8 +87,8 @@ export default function App() {
   const center = useMemo<LatLon>(() => ({ ...config.home }), []);
 
   const videoDisabledReason =
-    source.kind === 'mock'
-      ? 'Mock data source: cameras are not simulated. Set VITE_SOURCE=ros to use go2rtc.'
+    source.kind === 'mock' && !config.mockVideo
+      ? 'Mock data source: cameras are off. Set VITE_MOCK_VIDEO=true to show go2rtc cameras with the mock robot, or VITE_SOURCE=ros.'
       : undefined;
 
   return (
