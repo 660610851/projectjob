@@ -24,6 +24,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 - `README.md`: project overview, mini PC setup, BIOS notes, progress checklist.
 - `docs/architecture.md`: system design and roadmap (waypoint navigation, WebRTC video, telemetry, Tailscale for remote access). Follow it; update it when the design changes.
 - `dashboard/`: operator web dashboard (React + TypeScript + Vite, react-leaflet, roslibjs). Mock data source by default (`VITE_SOURCE=mock|ros`). ROS topic names in `dashboard/src/data/rosTopics.ts`, theme tokens in `dashboard/src/styles/theme.css`. Check with `npm run build`, `npm run lint` and `npm test`. See `dashboard/README.md`.
+- `.claude/agents/`: project subagents. `ux-ui-designer` for dashboard UI/UX work, `ros-engineer` for ROS 2 / robot-side work. Delegate to them for work in their area.
 - `video/`: go2rtc config example and guide for the three USB webcams (front, left, right).
 - `minipc/setup_minipc.sh`: one-time, idempotent setup of the mini PC (system update, ROS 2 Jazzy, Docker, groups, `.bashrc`). Run with `sudo bash minipc/setup_minipc.sh`.
 - `.gitattributes`: forces LF line endings for `*.sh` (scripts are edited on Windows too).
