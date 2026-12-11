@@ -74,9 +74,12 @@ front / left / right webcams
                                                │  /ai/decision      (JSON event for the dashboard)
                                                │  /ai/operator_request
                                                ▼
-Nav2 cmd_vel ─> [speed gate: cmd_vel x speed_scale] ─> twist_mux ─> /cmd_vel ─> bridge ─> Husky
-                                                         ▲   highest priority locks:
-                                                         └── STOP (dashboard), link watchdog, e-stop
+Nav2 ─> /nav/cmd_vel ──────────────┐ (priority 10)
+teleop_limiter ─> /teleop/cmd_vel_safe ─┤ (priority 100)
+                                   ▼
+                             [twist_mux] ─> /cmd_vel_mux ─> [speed gate: x /ai/speed_scale] ─> /husky/cmd_vel ─> bridge ─> Husky
+                                   ▲  locks: STOP (255), link watchdog (254),        ▲
+                                   │  e-stop (253), manual mode (50, blocks Nav2)    └─ STOP / link locks also force 0 here
 ```
 
 - **Perception node** (`ros2_ws/src/husky_perception`): OpenVINO runtime on the Core Ultra's NPU or
@@ -85,9 +88,15 @@ Nav2 cmd_vel ─> [speed gate: cmd_vel x speed_scale] ─> twist_mux ─> /cmd_v
 - **Decision node** (`ros2_ws/src/husky_decision`): pure Python state machine, no ML, fully unit
   tested. It never publishes `cmd_vel` itself; it only scales speed (0 = stop) and pauses or resumes
   the mission.
-- **Speed gate + `twist_mux`**: the gate multiplies Nav2's velocity by `/ai/speed_scale`.
-  `twist_mux` locks (STOP, watchdog, e-stop) sit above it, so safety wins even if the AI nodes
-  crash. If `/ai/speed_scale` is not received for 1 s, the gate assumes 0 (fail-safe).
+- **Speed gate + `twist_mux`**: the gate (`speed_gate` in `ros2_ws/src/husky_teleop_safety`)
+  sits **after** `twist_mux` and multiplies its output by `/ai/speed_scale`
+  (`std_msgs/Float32`, 0-1), so the AI person-stop applies to Nav2 **and** to keyboard teleop
+  (Manual mode, see [teleop.md](teleop.md)). The AI can still only slow or stop: the scale is
+  clamped to 0-1 and increases are rate limited. The safety locks (STOP, link watchdog, e-stop)
+  act in `twist_mux` and again in the gate (forced zero), never through the AI, so safety wins
+  even if the AI nodes crash. Parameter `enabled` (default `false` until the perception and
+  decision nodes exist); when enabled and `/ai/speed_scale` is not received for 1 s, the gate
+  assumes 0 (fail-safe).
 
 ## Decision rules
 

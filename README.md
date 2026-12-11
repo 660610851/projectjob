@@ -53,4 +53,5 @@ Design and full roadmap: [docs/architecture.md](docs/architecture.md).
 - [ ] Camera, GPS, ESP32 servo nodes
 - [x] Dashboard v1 with mock data: map, waypoints, video player, telemetry, STOP ([dashboard/](dashboard/README.md))
 - [ ] AI detection of people and obstacles + rule-based decisions ([docs/ai-decision.md](docs/ai-decision.md))
+- [ ] Keyboard teleop (Manual mode): robot-side safety chain written and unit tested, robot test pending ([docs/teleop.md](docs/teleop.md))
 - [ ] Dashboard connected to the real robot (rosbridge, go2rtc, robot-side mission node and watchdog)

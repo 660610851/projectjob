@@ -1,0 +1,45 @@
+# Parameters of the husky_teleop_safety nodes. Contract and meaning: docs/teleop.md.
+# Speeds are enforced here on the robot; the dashboard limits too but is never trusted.
+
+teleop_limiter:
+  ros__parameters:
+    max_linear: 0.5        # m/s, hard cap 1.0 in code
+    max_angular: 1.0       # rad/s, hard cap 1.5 in code
+    accel_linear: 0.5      # m/s^2 when speeding up
+    decel_linear: 1.0      # m/s^2 when slowing down / stopping
+    accel_angular: 1.5     # rad/s^2
+    decel_angular: 3.0     # rad/s^2
+    cmd_timeout_s: 0.5     # no teleop command for this long -> ramp to zero
+    mode_timeout_s: 3.0    # no /dashboard/mode for this long -> mode "unknown" (no teleop)
+    zero_burst: 3          # zero twists sent after reaching zero, then silence
+    max_dt_s: 0.2          # cap on the ramp time step (timer hiccups)
+    rate_hz: 20.0
+    state_rate_hz: 5.0
+    input_topic: /dashboard/teleop/cmd_vel
+    output_topic: /teleop/cmd_vel_safe
+    state_topic: /teleop/state
+    mode_topic: /dashboard/mode
+    lock_topic_prefix: /safety/lock/
+
+link_watchdog:
+  ros__parameters:
+    heartbeat_timeout_s: 1.5          # dashboard sends /dashboard/heartbeat at 2 Hz
+    lock_until_first_heartbeat: true  # no dashboard since boot -> robot locked
+    clear_stop_on_mode_change: true   # auto <-> manual clears the STOP latch
+    clear_stop_on_mission_start: true # mission_cmd start/resume clears the STOP latch
+    publish_rate_hz: 10.0
+    lock_topic_prefix: /safety/lock/
+
+speed_gate:
+  ros__parameters:
+    enabled: false          # true once the perception + decision nodes publish /ai/speed_scale
+    scale_timeout_s: 1.0    # enabled and no /ai/speed_scale for this long -> scale 0
+    scale_rise_per_s: 0.5   # how fast the scale may go back up (decreases are immediate)
+    input_timeout_s: 0.25   # no twist_mux output for this long -> zero burst
+    zero_burst: 3
+    rate_hz: 20.0
+    input_topic: /cmd_vel_mux
+    # TODO(robot): the ROS 2 topic the ROS1 bridge forwards to the Husky base driver.
+    output_topic: /husky/cmd_vel
+    scale_topic: /ai/speed_scale
+    lock_topics: [/safety/lock/stop, /safety/lock/link]

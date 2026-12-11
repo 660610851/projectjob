@@ -1,0 +1,39 @@
+# twist_mux (ROS 2 Jazzy, package ros-jazzy-twist-mux) for the Husky sensor box.
+# Output cmd_vel_out is remapped to /cmd_vel_mux in the launch file and goes through the
+# AI speed gate (speed_gate) before it reaches the ROS1 bridge. See docs/teleop.md.
+#
+# Lock semantics in twist_mux: a lock is engaged while its last Bool was true, OR while no
+# message arrived within its timeout (timeout 0.0 = never expires). The link watchdog
+# publishes stop/link continuously at 10 Hz, so if it crashes these locks engage.
+twist_mux:
+  ros__parameters:
+    topics:
+      navigation:
+        topic: /nav/cmd_vel          # Nav2 output (remap Nav2's cmd_vel here)
+        timeout: 0.5
+        priority: 10
+      teleop:
+        topic: /teleop/cmd_vel_safe  # teleop_limiter output
+        timeout: 0.5
+        priority: 100
+    locks:
+      dashboard_stop:
+        topic: /safety/lock/stop
+        timeout: 1.0
+        priority: 255
+      link_watchdog:
+        topic: /safety/lock/link
+        timeout: 1.0
+        priority: 254
+      estop:
+        # TODO(robot): publish true while the Husky e-stop is pressed (from /status via the
+        # bridge). No publisher yet, so timeout 0.0 (never expires) keeps it released.
+        topic: /safety/lock/estop
+        timeout: 0.0
+        priority: 253
+      manual_mode:
+        # Engaged while the dashboard is in Manual: blocks navigation (priority 10) but not
+        # teleop (priority 100).
+        topic: /safety/lock/manual
+        timeout: 0.0
+        priority: 50

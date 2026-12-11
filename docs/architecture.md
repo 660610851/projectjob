@@ -127,9 +127,20 @@ Decision: a **web app** in `dashboard/`, opened in any browser (laptop or phone)
 
 The robot detects **people and obstacles** in its three cameras with AI (YOLO + a free-space check,
 OpenVINO on the Core Ultra NPU/iGPU) and a rule-based decision node turns detections into continue /
-slow / stop / ask-the-operator. The decision node only scales speed through a gate below `twist_mux`;
-STOP, the link watchdog and e-stop stay above it and never depend on AI. Full design, rules,
+slow / stop / ask-the-operator. The decision node only scales speed through a gate after `twist_mux`
+(so it also applies to keyboard teleop); STOP, the link watchdog and e-stop act as `twist_mux` locks
+and in the gate itself and never depend on AI. Full design, rules,
 topics and evaluation plan: [ai-decision.md](ai-decision.md).
+
+## 7. Keyboard teleop (Manual mode)
+
+The dashboard has an **Auto | Manual** switch. In Manual the operator drives with W/A/S/D or the
+arrow keys (Shift faster, Space STOP). Robot-side package `ros2_ws/src/husky_teleop_safety`:
+`teleop_limiter` (mode gate, speed and acceleration limits enforced on the robot, 0.5 s command
+timeout), `link_watchdog` (heartbeat lock, latched STOP, Manual-mode lock that blocks Nav2),
+`twist_mux` (teleop priority 100 over Nav2 priority 10) and the AI `speed_gate` after it, then the
+ROS1 bridge. Contract, data flow, parameters and the on-robot test procedure:
+[teleop.md](teleop.md).
 
 ## Roadmap
 
@@ -140,6 +151,7 @@ topics and evaluation plan: [ai-decision.md](ai-decision.md).
    - [ ] Dashboard on the real robot: rosbridge, go2rtc, robot-side mission and watchdog nodes.
 5. [ ] `robot_localization` + Nav2 GPS waypoint following; click-to-go on the dashboard map.
 6. [ ] Safety: link watchdog, dashboard stop button, e-stop status.
+   - [x] Robot-side teleop safety chain written and unit tested (`husky_teleop_safety`, [teleop.md](teleop.md)); not yet tested on the robot.
 7. [ ] AI perception and decisions (people + obstacles): perception node, decision node, speed gate + `twist_mux`, dashboard overlays and decision log, evaluation. See `docs/ai-decision.md`.
 8. [ ] Optional upgrades: RTK GPS; lidar or depth camera for obstacle avoidance.
 
