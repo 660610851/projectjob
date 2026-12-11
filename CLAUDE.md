@@ -23,6 +23,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 
 - `README.md`: project overview, mini PC setup, BIOS notes, progress checklist.
 - `docs/architecture.md`: system design and roadmap (waypoint navigation, WebRTC video, telemetry, Tailscale for remote access). Follow it; update it when the design changes.
+- `dashboard/`: operator web dashboard (React + TypeScript + Vite, react-leaflet, roslibjs). Mock data source by default (`VITE_SOURCE=mock|ros`). ROS topic names in `dashboard/src/data/rosTopics.ts`, theme tokens in `dashboard/src/styles/theme.css`. Check with `npm run build`, `npm run lint` and `npm test`. See `dashboard/README.md`.
 - `minipc/setup_minipc.sh`: one-time, idempotent setup of the mini PC (system update, ROS 2 Jazzy, Docker, groups, `.bashrc`). Run with `sudo bash minipc/setup_minipc.sh`.
 - `.gitattributes`: forces LF line endings for `*.sh` (scripts are edited on Windows too).
 
@@ -32,6 +33,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 - Scripts and code run on the mini PC itself; this cloud session cannot reach the robot, so hardware steps must be tested by the user.
 - Keep the README "Progress" checklist up to date when a milestone is done.
 - Docs and comments in English; the user may write to Claude in Thai.
+- Dashboard UI follows the "Field Daylight" rules: no gradients, blur, glow or emoji; 1px borders on a 4px grid; one accent colour only for the active/next item; status colour always paired with text; WCAG AA contrast in both themes.
 
 ## Status / next steps
 
@@ -41,6 +43,7 @@ Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board 
 - [ ] ROS1 <-> ROS2 bridge to the Husky onboard PC (Docker)
 - [ ] GPS, IMU, camera and ESP32 servo nodes (ROS 2)
 - [ ] Tailscale on mini PC and laptop
-- [ ] Dashboard v1: map, live video, telemetry
+- [x] Dashboard v1 (mock data): map, waypoints, video player, telemetry, STOP
+- [ ] Dashboard real-robot integration: rosbridge, go2rtc, robot-side mission node + heartbeat watchdog
 - [ ] Nav2 GPS waypoint following + click-to-go
 - [ ] Safety: link watchdog, stop button

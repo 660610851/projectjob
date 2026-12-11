@@ -102,12 +102,24 @@ Network hardware:
 - Router with an **external antenna** mounted high on the robot; prefer **5G** where available (much faster upload).
 - Measure upload speed where the robot will operate: at least 5 Mbps for smooth 720p.
 
+## 5. Dashboard
+
+Decision: a **web app** in `dashboard/`, opened in any browser (laptop or phone) over Tailscale.
+
+- **React + TypeScript + Vite**, built to static files and **served from the mini PC** (port 8080, Caddy or `npx serve`). Nothing to install on the operator side.
+- **Leaflet** (`react-leaflet`) with OpenStreetMap tiles for the mission map: click to add waypoints, drag to move, robot marker, driven trail.
+- **roslibjs** over the rosbridge WebSocket for telemetry and commands. Topic names live in one file (`dashboard/src/data/rosTopics.ts`). Missions go to a small robot-side mission node as JSON (`/dashboard/mission_cmd`), which drives Nav2 `follow_gps_waypoints`. The dashboard publishes `/dashboard/heartbeat` at 2 Hz for the robot-side link watchdog, and a zero `cmd_vel` on STOP.
+- **Video**: a WebRTC player that talks to go2rtc (`/api/webrtc?src=` or WHEP). It never shows video sent over ROS.
+- A **mock data source** (the default) simulates the robot so the UI can be developed and demonstrated without hardware.
+- **"Field Daylight" theme**: dense instrument-style layout, IBM Plex Sans/Mono (self-hosted), a light theme for sunlight readability plus a matching warm-graphite dark mode, and WCAG AA contrast. STOP is always visible and bound to the Space key.
+
 ## Roadmap
 
 1. [ ] ROS1<->ROS2 bridge: mini PC can drive the Husky (`cmd_vel`) and read battery and odometry.
 2. [ ] Sensor nodes: GPS, IMU, camera; ESP32 camera servo.
 3. [ ] Tailscale on mini PC and laptop.
-4. [ ] Dashboard v1: map with robot position, live video (WebRTC), telemetry.
+4. [x] Dashboard v1 (mock data): map with robot position, waypoints, video player (WebRTC), telemetry, STOP. See `dashboard/README.md`.
+   - [ ] Dashboard on the real robot: rosbridge, go2rtc, robot-side mission and watchdog nodes.
 5. [ ] `robot_localization` + Nav2 GPS waypoint following; click-to-go on the dashboard map.
 6. [ ] Safety: link watchdog, dashboard stop button, e-stop status.
 7. [ ] Optional upgrades: RTK GPS; lidar or depth camera for obstacle avoidance.

@@ -2,6 +2,8 @@
 
 Senior project: a sensor box mounted on a Clearpath Husky A200 (camera, GPS, ESP32 camera servo) with a mini PC that runs detection and decision-making on the robot, plus a realtime web dashboard on an operator laptop.
 
+The dashboard lives in [`dashboard/`](dashboard/README.md) (`cd dashboard && npm install && npm run dev`).
+
 ## System
 
 ```
@@ -46,8 +48,8 @@ BIOS notes (MSI): Boot > UEFI Hard Disk Drive BBS Priorities must list `ubuntu` 
 
 Design and full roadmap: [docs/architecture.md](docs/architecture.md).
 
-
 - [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
 - [ ] Connect mini PC to the Husky onboard PC (ROS1 bridge)
 - [ ] Camera, GPS, ESP32 servo nodes
-- [ ] Dashboard
+- [x] Dashboard v1 with mock data: map, waypoints, video player, telemetry, STOP ([dashboard/](dashboard/README.md))
+- [ ] Dashboard connected to the real robot (rosbridge, go2rtc, robot-side mission node and watchdog)
