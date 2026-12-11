@@ -1,0 +1,75 @@
+/*
+ * "Field Daylight" design tokens.
+ * Every text/background pair used in the UI meets WCAG AA (4.5:1 for normal text).
+ * Contrast notes:
+ *  - light --ok darkened from #15803D to #147A3A (was 4.47:1 on --bg).
+ *  - dark --stop (#DC2626) is a fill only (white on it: 4.83:1); red text uses --stop-text.
+ *  - --control-border is a separate, stronger border for inputs/buttons (>= 3:1, WCAG 1.4.11);
+ *    --border stays light for panel dividers.
+ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f2f2ee;
+  --panel: #ffffff;
+  --panel-2: #f7f7f4;
+  --border: #d4d4cc;
+  --control-border: #7c818b;
+  --text: #15171c;
+  --muted: #545966;
+  --accent: #1d4ed8;
+  --on-accent: #ffffff;
+  --accent-soft: #e6ecfb;
+  --ok: #147a3a;
+  --warn: #c2410c;
+  --stop: #b91c1c;
+  --stop-hover: #991b1b;
+  --stop-text: #b91c1c;
+  --on-stop: #ffffff;
+  --video-bg: #e9e9e4;
+  --map-bg: #e4e4de;
+  --focus: #1d4ed8;
+  --trail: #15171c;
+  --plan: #545966;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141518;
+  --panel: #1b1d21;
+  --panel-2: #17191c;
+  --border: #2e3138;
+  --control-border: #6b707b;
+  --text: #ecece8;
+  --muted: #a2a6b0;
+  --accent: #7aa2ff;
+  --on-accent: #0b1220;
+  --accent-soft: #1f2a44;
+  --ok: #4ade80;
+  --warn: #fb923c;
+  --stop: #dc2626;
+  --stop-hover: #b91c1c;
+  --stop-text: #f87171;
+  --on-stop: #ffffff;
+  --video-bg: #111214;
+  --map-bg: #202226;
+  --focus: #7aa2ff;
+  --trail: #ecece8;
+  --plan: #a2a6b0;
+}
+
+:root {
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --radius-panel: 10px;
+  --radius-control: 8px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --touch: 44px;
+  --side-width: 400px;
+}

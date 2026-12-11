@@ -1,0 +1,65 @@
+/**
+ * Every ROS topic, service and action the dashboard uses, in one place.
+ * Names and types must match what runs on the mini PC (ROS 2 Jazzy, rosbridge_server).
+ * Message types use the ROS 2 "pkg/msg/Type" form.
+ */
+export const rosTopics = {
+  /** GPS fix from the GPS driver (or navsat_transform's filtered fix). */
+  fix: { name: '/fix', type: 'sensor_msgs/msg/NavSatFix' },
+
+  /** Fused odometry from robot_localization (speed and yaw). */
+  odometry: { name: '/odometry/filtered', type: 'nav_msgs/msg/Odometry' },
+
+  /**
+   * Husky base status (battery voltage, temperatures, e-stop).
+   * TODO: confirm the name/type once the ROS1 <-> ROS2 bridge runs. On ROS1 Noetic the
+   * Husky publishes husky_msgs/HuskyStatus on /status; the bridge needs that message
+   * built on both sides. Field names below follow HuskyStatus (battery_voltage, ...).
+   */
+  huskyStatus: { name: '/status', type: 'husky_msgs/msg/HuskyStatus' },
+
+  /**
+   * Mini PC health and modem stats as a JSON string:
+   * {"cpu_pct": 34, "cpu_temp_c": 58, "upload_mbps": 4.2, "signal_dbm": -87}
+   * TODO: write the small robot-side node that publishes this at 1 Hz.
+   */
+  system: { name: '/dashboard/system', type: 'std_msgs/msg/String' },
+
+  /**
+   * Mission progress as a JSON string:
+   * {"state": "running"|"paused"|"stopped"|"idle"|"done", "active_index": 1, "total": 4, "distance_m": 52.1}
+   * TODO: publish from the robot-side mission node (wraps Nav2 follow_gps_waypoints).
+   */
+  missionState: { name: '/dashboard/mission_state', type: 'std_msgs/msg/String' },
+
+  /**
+   * Mission commands as a JSON string (used when missionMode is 'topic'):
+   * {"cmd": "start", "waypoints": [{"name": "Waypoint 1", "lat": 18.79, "lon": 98.95}]}
+   * {"cmd": "pause"} | {"cmd": "resume"} | {"cmd": "stop"}
+   */
+  missionCmd: { name: '/dashboard/mission_cmd', type: 'std_msgs/msg/String' },
+
+  /** Zero twist published on STOP (several times, to beat any queued command). */
+  cmdVel: { name: '/cmd_vel', type: 'geometry_msgs/msg/Twist' },
+
+  /** Heartbeat at 2 Hz for the robot-side link watchdog. */
+  heartbeat: { name: '/dashboard/heartbeat', type: 'std_msgs/msg/Empty', periodMs: 500 },
+
+  /** Nav2 GPS waypoint follower (used when missionMode is 'nav2_action'). */
+  followGpsWaypoints: {
+    name: '/follow_gps_waypoints',
+    type: 'nav2_msgs/action/FollowGPSWaypoints',
+  },
+
+  /** rosapi service used to measure round-trip latency to the robot. */
+  getTime: { name: '/rosapi/get_time', type: 'rosapi_msgs/srv/GetTime', periodMs: 2000 },
+} as const;
+
+/**
+ * How missions are sent:
+ * - 'topic': JSON on /dashboard/mission_cmd, handled by a small robot-side node that
+ *   supports pause/resume (recommended; Nav2 has no native pause).
+ * - 'nav2_action': call follow_gps_waypoints directly through rosbridge. Pause is sent as
+ *   a cancel; Resume re-sends the remaining waypoints.
+ */
+export const missionMode: 'topic' | 'nav2_action' = 'topic';
