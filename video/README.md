@@ -57,6 +57,7 @@ Do not also start `./go2rtc_linux_amd64` by hand while the service runs: both wa
      a hub on port 3). Use it for identical cameras, whose by-id names clash (cheap webcams often
      share a factory serial); each camera must then stay in its port, so label the ports. Moving the
      cameras to a hub changes every by-path name.
+
    Check the camera offers MJPEG at 1280x720: `v4l2-ctl --list-formats-ext -d /dev/video0`.
 
 4. Copy `go2rtc.example.yaml` to `go2rtc.yaml`, put your three paths in, and start it:
