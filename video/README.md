@@ -4,7 +4,29 @@ The three USB webcams (front, left, right) are served by [go2rtc](https://github
 as WebRTC streams named `front`, `left` and `right`. The dashboard plays them directly.
 This works the same on the mini PC and on a laptop (for testing without the robot).
 
-## Run on Ubuntu
+## Mini PC: start at boot (systemd)
+
+On the mini PC, `setup_go2rtc.sh` does the steps below in one go and runs go2rtc as a service
+(`go2rtc.service`) that starts at boot and restarts if it stops. Run it from the repo:
+
+```bash
+sudo bash video/setup_go2rtc.sh
+```
+
+It installs `v4l-utils` and `ffmpeg`, downloads go2rtc to `~/go2rtc`, copies the example config to
+`~/go2rtc/go2rtc.yaml` only if there is none yet (an existing config is kept), adds the user to
+`video` and `render`, opens ports 1984 and 8555 if `ufw` is active, and enables the service.
+Safe to re-run; `sudo GO2RTC_UPDATE=1 bash video/setup_go2rtc.sh` updates go2rtc.
+
+| To | Run |
+|---|---|
+| See the logs | `journalctl -u go2rtc -f` |
+| Apply an edited `go2rtc.yaml` | `sudo systemctl restart go2rtc` |
+| Stop / not start at boot | `sudo systemctl stop go2rtc` / `sudo systemctl disable go2rtc` |
+
+Do not also start `./go2rtc_linux_amd64` by hand while the service runs: both want the same ports.
+
+## Run on Ubuntu (by hand, or on a laptop)
 
 1. Tools to list cameras and to capture/encode:
 
