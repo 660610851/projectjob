@@ -1,6 +1,7 @@
 # go2rtc config for the three USB webcams (front, left, right).
 # Copy to go2rtc.yaml and replace each /dev/v4l/by-path/... with your own
-# (list them with: ls -l /dev/v4l/by-path/  and  v4l2-ctl --list-devices).
+# (list them with: ls -l /dev/v4l/by-id/ /dev/v4l/by-path/  and  v4l2-ctl --list-devices).
+# by-id names follow the camera to any port (use them when they all differ);
 # by-path names stay the same as long as each camera stays in the same USB port.
 
 api:

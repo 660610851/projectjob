@@ -28,7 +28,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 - `.claude/agents/`: project subagents. `ux-ui-designer` for dashboard UI/UX work, `ros-engineer` for ROS 2 / robot-side work. Delegate to them for work in their area.
 - `ros2_ws/`: ROS 2 Jazzy colcon workspace for the mini PC. `src/husky_teleop_safety`: keyboard teleop safety chain (teleop limiter, link watchdog + STOP latch, `twist_mux` config, AI speed gate); contract in `docs/teleop.md`. Check with `colcon build` and `colcon test`.
 - `docs/teleop.md`: keyboard teleop (Manual mode) contract between dashboard and robot, safety chain, keyboard map, on-robot test procedure.
-- `video/`: go2rtc config example and guide for the three USB webcams (front, left, right). `video/setup_go2rtc.sh` installs go2rtc on the mini PC as a systemd service (`go2rtc.service`, starts at boot); run with `sudo bash video/setup_go2rtc.sh`. Tested on the mini PC by hand with one camera (front): WebRTC plays smoothly in go2rtc and in the dashboard.
+- `video/`: go2rtc config example and guide for the three USB webcams (front, left, right). `video/setup_go2rtc.sh` installs go2rtc on the mini PC as a systemd service (`go2rtc.service`, starts at boot); run with `sudo bash video/setup_go2rtc.sh`. Tested on the mini PC (service starts at boot) with two cameras (front, left) on their own USB ports, named by `/dev/v4l/by-id/`: WebRTC plays smoothly in go2rtc and in the dashboard. Third camera and a USB hub not tested yet.
 - `minipc/setup_minipc.sh`: one-time, idempotent setup of the mini PC (system update, ROS 2 Jazzy, Docker, groups, `.bashrc`). Run with `sudo bash minipc/setup_minipc.sh`.
 - `.gitattributes`: forces LF line endings for `*.sh` (scripts are edited on Windows too).
 

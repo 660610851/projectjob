@@ -45,10 +45,18 @@ Do not also start `./go2rtc_linux_amd64` by hand while the service runs: both wa
 
    ```bash
    v4l2-ctl --list-devices
-   ls -l /dev/v4l/by-path/
+   ls -l /dev/v4l/by-id/ /dev/v4l/by-path/
    ```
 
    Unplug and replug one camera at a time to see which path is which, and note front, left, right.
+   Pick the name kind per camera:
+
+   - `/dev/v4l/by-id/...` names the camera itself (model + serial), so it follows the camera to any
+     USB port or hub. Use it when every camera's by-id name is different (e.g. two different models).
+   - `/dev/v4l/by-path/...` names the USB port (`usb-0:3` = mini PC port 3, `usb-0:3.2` = port 2 of
+     a hub on port 3). Use it for identical cameras, whose by-id names clash (cheap webcams often
+     share a factory serial); each camera must then stay in its port, so label the ports. Moving the
+     cameras to a hub changes every by-path name.
    Check the camera offers MJPEG at 1280x720: `v4l2-ctl --list-formats-ext -d /dev/video0`.
 
 4. Copy `go2rtc.example.yaml` to `go2rtc.yaml`, put your three paths in, and start it:
@@ -65,7 +73,11 @@ Then point the dashboard at it (see `dashboard/README.md`): `.env.local` with
 ## Notes
 
 - Use MJPEG input: three raw YUYV 720p streams overflow a USB 2.0 controller.
-- Spread the cameras over different USB ports (`lsusb -t` shows the controllers).
+- Spread the cameras over different USB ports (`lsusb -t` shows the controllers). Each mini PC
+  port has its own 480 Mbit/s for USB 2.0 cameras; cameras behind one hub share 480 Mbit/s (a USB 3
+  hub does not help USB 2.0 cameras). If a stream fails with `No space left on device` or
+  `VIDIOC_STREAMON` in `journalctl -u go2rtc`, lower the size or frame rate, or move a camera to
+  its own port. Use a powered hub.
 - If a camera does not support 1280x720 MJPEG, use a mode it lists (e.g. 640x480).
 - On the mini PC add `#hardware=vaapi` to each stream to encode on Intel Quick Sync.
 - Low-res `_lo` streams for the small views: uncomment them and set `VITE_GO2RTC_THUMB_SUFFIX=_lo`.
