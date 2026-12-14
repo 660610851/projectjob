@@ -1,6 +1,7 @@
 # go2rtc config for the three USB webcams (front, left, right).
 # Copy to go2rtc.yaml and replace each /dev/v4l/by-path/... with your own
-# (list them with: ls -l /dev/v4l/by-path/  and  v4l2-ctl --list-devices).
+# (list them with: ls -l /dev/v4l/by-id/ /dev/v4l/by-path/  and  v4l2-ctl --list-devices).
+# by-id names follow the camera to any port (use them when they all differ);
 # by-path names stay the same as long as each camera stays in the same USB port.
 
 api:
@@ -11,10 +12,12 @@ webrtc:
   listen: ":8555"
 
 streams:
-  # Full quality: camera MJPEG 1280x720 -> H.264. Add #hardware=vaapi on the mini PC (Intel Quick Sync).
-  front: ffmpeg:device?video=/dev/v4l/by-path/REPLACE-front-video-index0&input_format=mjpeg&video_size=1280x720&framerate=30#video=h264
-  left:  ffmpeg:device?video=/dev/v4l/by-path/REPLACE-left-video-index0&input_format=mjpeg&video_size=1280x720&framerate=30#video=h264
-  right: ffmpeg:device?video=/dev/v4l/by-path/REPLACE-right-video-index0&input_format=mjpeg&video_size=1280x720&framerate=30#video=h264
+  # Full quality: camera MJPEG 1280x720 -> H.264 on Intel Quick Sync (#hardware=vaapi; the mini PC
+  # measured ~73% CPU per camera without it, under 10% with it). Remove #hardware=vaapi on a PC
+  # without an Intel GPU (go2rtc then encodes on the CPU).
+  front: ffmpeg:device?video=/dev/v4l/by-path/REPLACE-front-video-index0&input_format=mjpeg&video_size=1280x720&framerate=30#video=h264#hardware=vaapi
+  left:  ffmpeg:device?video=/dev/v4l/by-path/REPLACE-left-video-index0&input_format=mjpeg&video_size=1280x720&framerate=30#video=h264#hardware=vaapi
+  right: ffmpeg:device?video=/dev/v4l/by-path/REPLACE-right-video-index0&input_format=mjpeg&video_size=1280x720&framerate=30#video=h264#hardware=vaapi
 
   # Optional low-res streams for the dashboard's small views (set VITE_GO2RTC_THUMB_SUFFIX=_lo).
   # They re-encode the full stream, so each camera is opened only once.
