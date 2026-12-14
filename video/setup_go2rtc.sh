@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Install go2rtc on the mini PC as a systemd service, so the camera streams start at boot.
-# Installs: v4l-utils + ffmpeg, the go2rtc binary in ~/go2rtc, a starter go2rtc.yaml (only if
-# there is none yet), the go2rtc.service unit, and opens the go2rtc ports if ufw is active.
+# Installs: v4l-utils + ffmpeg, the Intel VA-API driver (Quick Sync H.264 encoding), the go2rtc
+# binary in ~/go2rtc, a starter go2rtc.yaml (only if there is none yet), the go2rtc.service unit,
+# and opens the go2rtc ports if ufw is active.
 # Run it from the repo:   sudo bash video/setup_go2rtc.sh
 # Safe to re-run: keeps your go2rtc.yaml and binary, rewrites the unit and restarts the service.
 # Update go2rtc to the latest release:   sudo GO2RTC_UPDATE=1 bash video/setup_go2rtc.sh
@@ -25,8 +26,9 @@ export DEBIAN_FRONTEND=noninteractive
 
 step() { echo; echo "=== $* ==="; }
 
-step "1/5 Tools (v4l-utils, ffmpeg)"
-apt-get install -y v4l-utils ffmpeg curl
+step "1/5 Tools (v4l-utils, ffmpeg, Intel VA-API driver)"
+# intel-media-va-driver-non-free + vainfo: Quick Sync H.264 encoding for #hardware=vaapi.
+apt-get install -y v4l-utils ffmpeg curl intel-media-va-driver-non-free vainfo
 
 step "2/5 go2rtc binary in ${INSTALL_DIR}"
 install -d -o "$TARGET_USER" -g "$TARGET_USER" "$INSTALL_DIR"
@@ -87,6 +89,12 @@ systemctl enable go2rtc
 systemctl restart go2rtc
 sleep 2
 systemctl --no-pager --lines=5 status go2rtc || true
+if ! grep -q 'hardware=vaapi' "$CONFIG"; then
+  echo
+  echo "TIP: encode on Intel Quick Sync instead of the CPU: add #hardware=vaapi after #video=h264"
+  echo "     on each stream in ${CONFIG}, then  sudo systemctl restart go2rtc"
+  echo "     (check first: curl -s http://localhost:1984/api/ffmpeg/hardware shows h264 vaapi OK)"
+fi
 
 echo
 echo "Done. go2rtc starts at every boot."

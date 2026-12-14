@@ -13,7 +13,7 @@ On the mini PC, `setup_go2rtc.sh` does the steps below in one go and runs go2rtc
 sudo bash video/setup_go2rtc.sh
 ```
 
-It installs `v4l-utils` and `ffmpeg`, downloads go2rtc to `~/go2rtc`, copies the example config to
+It installs `v4l-utils`, `ffmpeg` and the Intel VA-API driver (Quick Sync), downloads go2rtc to `~/go2rtc`, copies the example config to
 `~/go2rtc/go2rtc.yaml` only if there is none yet (an existing config is kept), adds the user to
 `video` and `render`, opens ports 1984 and 8555 if `ufw` is active, and enables the service.
 Safe to re-run; `sudo GO2RTC_UPDATE=1 bash video/setup_go2rtc.sh` updates go2rtc.
@@ -80,5 +80,10 @@ Then point the dashboard at it (see `dashboard/README.md`): `.env.local` with
   `VIDIOC_STREAMON` in `journalctl -u go2rtc`, lower the size or frame rate, or move a camera to
   its own port. Use a powered hub.
 - If a camera does not support 1280x720 MJPEG, use a mode it lists (e.g. 640x480).
-- On the mini PC add `#hardware=vaapi` to each stream to encode on Intel Quick Sync.
+- `#hardware=vaapi` encodes on Intel Quick Sync (in the example config). On the mini PC this took
+  ffmpeg from about 73 % CPU per camera to under 10 %. It needs `intel-media-va-driver-non-free`
+  (installed by `setup_go2rtc.sh`) and the user in group `render`. Check with
+  `vainfo | grep -i h264` (`VAEntrypointEncSlice`) and
+  `curl -s http://localhost:1984/api/ffmpeg/hardware` (`h264#hardware=vaapi` = `OK`). Remove it
+  on a machine without an Intel GPU.
 - Low-res `_lo` streams for the small views: uncomment them and set `VITE_GO2RTC_THUMB_SUFFIX=_lo`.
