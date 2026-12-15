@@ -1,0 +1,19 @@
+# Parameters of husky_ros1_relay. Design and failure behaviour: docs/ros1-bridge.md.
+# Topic table: topics.yaml (same folder).
+
+husky_ros1_relay:
+  ros__parameters:
+    url: ws://192.168.131.1:9090   # Husky ROS1 rosbridge over the LAN cable (enp86s0)
+    topics_file: ''                # empty: the package's config/topics.yaml
+    connect_timeout_s: 2.0         # TCP + WebSocket handshake
+    io_timeout_s: 0.1              # socket read/write timeout (loop granularity)
+    reconnect_initial_s: 1.0       # reconnect backoff: 1, 2, 4, 5, 5 ... s; reset when connected
+    reconnect_max_s: 5.0
+    ping_interval_s: 0.25          # WebSocket ping; rosbridge answers with a pong
+    stall_timeout_s: 1.0           # nothing received (data or pong) this long -> link down, reset
+    cmd_max_age_s: 0.2             # velocity command older than this when it could be sent -> dropped
+    max_linear: 1.0                # m/s, last-resort clamp (hard cap 1.0 in code); limits live in
+    max_angular: 1.5               # rad/s, husky_teleop_safety (hard cap 2.0 in code)
+    send_zero_on_shutdown: true    # one zero twist when the relay stops cleanly
+    state_topic: /husky/relay_state
+    state_rate_hz: 1.0

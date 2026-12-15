@@ -1,0 +1,35 @@
+# Topics bridged by husky_ros1_relay (docs/ros1-bridge.md section 3).
+# ROS1 types use the ROS1 form (pkg/Type, as the Husky's rosbridge expects),
+# ROS 2 types the ROS 2 form (pkg/msg/Type).
+# throttle_ms: rosbridge throttle_rate (minimum ms between messages; 0 = every message).
+# Rules (checked at start-up): only geometry_msgs Twist goes to the Husky, at most one entry;
+# ROS 2 /cmd_vel is never bridged; a ROS1 topic is never both sent and received.
+
+from_husky:
+  - ros1_topic: /status
+    ros1_type: husky_msgs/HuskyStatus
+    ros2_topic: /status
+    ros2_type: husky_msgs/msg/HuskyStatus
+    throttle_ms: 0
+  - ros1_topic: /odometry/filtered
+    ros1_type: nav_msgs/Odometry
+    ros2_topic: /odometry/filtered
+    ros2_type: nav_msgs/msg/Odometry
+    throttle_ms: 100          # 10 Hz is enough for the dashboard
+  - ros1_topic: /diagnostics
+    ros1_type: diagnostic_msgs/DiagnosticArray
+    ros2_topic: /husky/diagnostics
+    ros2_type: diagnostic_msgs/msg/DiagnosticArray
+    throttle_ms: 1000
+    enabled: true             # optional, for debugging (Foxglove)
+  # Later (roadmap step 5, robot_localization input), full rate:
+  # - ros1_topic: /husky_velocity_controller/odom
+  #   ros1_type: nav_msgs/Odometry
+  #   ros2_topic: /husky/wheel_odom
+  #   ros2_type: nav_msgs/msg/Odometry
+  #   throttle_ms: 0
+
+to_husky:
+  # Output of speed_gate (husky_teleop_safety) -> the Husky's twist_mux input "external".
+  - ros2_topic: /husky/cmd_vel
+    ros1_topic: /cmd_vel
