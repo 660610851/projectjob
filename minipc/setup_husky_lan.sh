@@ -3,6 +3,8 @@
 # The Husky (Clearpath A200, ROS1 Noetic) has a fixed LAN IP 192.168.131.1/24; its Wi-Fi IP changes,
 # so use this cable instead. Creates the NetworkManager profile "husky-lan":
 #   mini PC <port> = 192.168.131.10/24, no gateway (internet stays on Wi-Fi), connects by itself.
+# Also maps the Husky's hostname in /etc/hosts: its boot nodes advertise "cpr-a200-1068"
+# (ROS_HOSTNAME is hard-coded in the Husky's /usr/sbin/ros-start), so ROS1 peers must resolve it.
 # Run it:          sudo bash minipc/setup_husky_lan.sh            (port enp86s0)
 # Other port:      sudo HUSKY_LAN_IFACE=enp87s0 bash minipc/setup_husky_lan.sh
 # Safe to re-run: updates the profile in place.
@@ -17,6 +19,7 @@ IFACE="${HUSKY_LAN_IFACE:-enp86s0}"
 CON=husky-lan
 MY_IP=192.168.131.10/24
 HUSKY_IP=192.168.131.1
+HUSKY_HOST=cpr-a200-1068
 
 if ! nmcli -t -f DEVICE device status | grep -qx "$IFACE"; then
   echo "No network port named $IFACE. Ports:" >&2
@@ -43,6 +46,14 @@ else
   nmcli connection add type ethernet con-name "$CON" ifname "$IFACE" "${settings[@]}"
   echo "Added profile $CON."
 fi
+
+# /etc/hosts: one line for the Husky, replaced if it is already there.
+if grep -qE "^[^#]*[[:space:]]${HUSKY_HOST}([[:space:]]|\$)" /etc/hosts; then
+  sed -i -E "/^[^#]*[[:space:]]${HUSKY_HOST}([[:space:]]|\$)/c\\${HUSKY_IP} ${HUSKY_HOST}" /etc/hosts
+else
+  echo "${HUSKY_IP} ${HUSKY_HOST}" >> /etc/hosts
+fi
+echo "/etc/hosts: ${HUSKY_IP} ${HUSKY_HOST}"
 
 if nmcli connection up "$CON" >/dev/null 2>&1; then
   echo "$CON is up on $IFACE ($MY_IP)."

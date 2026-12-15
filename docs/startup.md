@@ -11,13 +11,33 @@ once the Husky starts rosbridge by itself and the ROS1 <-> ROS2 bridge runs on t
  tunnel localhost:9090 ------------------------------------------------> rosbridge :9090
 ```
 
+## Quick start (one command)
+
+Once per laptop (writes `~/.ssh/config` and copies an SSH key; asks each password one last time):
+
+```bash
+cd ~/projectjob && bash laptop/setup_ssh.sh
+```
+
+Every session, after [step 0](#0-hardware):
+
+```bash
+cd ~/projectjob && bash laptop/start_session.sh
+```
+
+It checks the mini PC and the Husky, starts rosbridge on the Husky (restarting a stale one on port
+9090), opens the tunnel, checks go2rtc and runs the dashboard at http://localhost:5173 with the
+right settings (no need to edit `.env.local`; only `VITE_CAMERAS` is read from it). Ctrl+C quits
+and closes the tunnel. `bash laptop/start_session.sh mock` runs the simulated robot with the real
+cameras, no Husky needed. Steps 1-3 below are the same thing by hand, for when something fails.
+
 ## Starts by itself
 
 | What | Where | Check |
 |---|---|---|
 | go2rtc (cameras) | mini PC, `go2rtc.service` | http://husky-box.local:1984 |
 | LAN IP `192.168.131.10` | mini PC, NetworkManager profile `husky-lan` | `ping -c 3 192.168.131.1` on the mini PC |
-| Husky base (`husky_core`) | Husky | `rostopic list` on the Husky shows `/status`, `/odometry/filtered` |
+| Husky base, LiDAR and rosbridge | Husky, `ros.service` (launches every file in `/etc/ros/noetic/ros.d/`, incl. `rosbridge.launch`) | `rosnode list` on the Husky shows `/rosbridge_websocket`, `/rosapi`; `rostopic list` shows `/status`, `/odometry/filtered` |
 
 ## 0. Hardware
 
@@ -26,6 +46,10 @@ once the Husky starts rosbridge by itself and the ROS1 <-> ROS2 bridge runs on t
 3. Power the Husky, then the mini PC. Wait 1-2 minutes.
 
 ## 1. rosbridge on the Husky (laptop terminal 1)
+
+Rosbridge now starts with the Husky (`ros.service`); this step is only a check. If it is missing,
+`sudo systemctl restart ros` on the Husky restarts the base and rosbridge (robot parked: the base
+stops for about 30 s), or start it by hand as below.
 
 ```bash
 ssh -J husky@husky-box.local administrator@192.168.131.1
@@ -104,8 +128,8 @@ ROS 2 Jazzy needs 24.04.
 
 ## After the bridge
 
-Planned (see [architecture.md](architecture.md)): the Husky's boot services use
-`ROS_IP=192.168.131.1` and start rosbridge, and a ROS1 <-> ROS2 bridge runs in Docker on the mini PC
-with rosbridge on the mini PC. Start-up then becomes: power everything (step 0), then
+Planned (see [ros1-bridge.md](ros1-bridge.md)): the Husky starts rosbridge at boot
+(`/etc/ros/noetic/ros.d/rosbridge.launch`), the `husky_ros1_relay` on the mini PC connects to it, and
+rosbridge (ROS 2) runs on the mini PC, all started by systemd. Start-up then becomes: power everything (step 0), then
 `npm run dev` on the laptop with `VITE_ROSBRIDGE_URL=ws://husky-box.local:9090` and
 `VITE_ROS_VERSION=2`. No SSH, no tunnel.

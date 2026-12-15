@@ -21,8 +21,8 @@ How the sensor box lets an operator, on any network, click waypoints on a map an
 
 | Machine | Runs |
 |---|---|
-| Mini PC (`husky-box`) | ROS 2 Jazzy: sensor drivers, `robot_localization`, Nav2, detection, ROS1<->ROS2 bridge (Docker), `foxglove_bridge` or `rosbridge`, video streaming (GStreamer + go2rtc/MediaMTX), Tailscale |
-| Husky onboard PC | ROS1 Noetic: Clearpath base driver (motors, odometry, battery, e-stop status) |
+| Mini PC (`husky-box`) | ROS 2 Jazzy: sensor drivers, `robot_localization`, Nav2, detection, ROS1<->ROS2 relay ([section 8](#8-ros1-bridge-to-the-husky)), `foxglove_bridge` or `rosbridge`, video streaming (GStreamer + go2rtc/MediaMTX), Tailscale |
+| Husky onboard PC | ROS1 Noetic: Clearpath base driver (motors, odometry, battery, e-stop status), rosbridge (port 9090, used by the relay) |
 | Laptop | Web dashboard in a browser, Tailscale; Foxglove for debugging |
 
 ## 1. Click-to-go waypoint navigation
@@ -32,7 +32,7 @@ Flow:
 1. The operator clicks points on the dashboard map (Leaflet). The dashboard sends the list of lat/lon waypoints to the mini PC.
 2. `robot_localization` fuses GPS, IMU and Husky wheel odometry (`ekf_node` + `navsat_transform_node`) into a pose in a local map frame.
 3. Nav2's GPS waypoint following (`follow_gps_waypoints`) converts the waypoints to map poses and drives through them in order.
-4. Nav2 publishes `cmd_vel`. The bridge forwards it to the Husky base driver on ROS1.
+4. Nav2 publishes `cmd_vel`. After the safety chain, the bridge forwards it to the Husky base driver on ROS1 ([section 8](#8-ros1-bridge-to-the-husky)).
 
 Hardware requirements and notes:
 
@@ -144,9 +144,30 @@ timeout), `link_watchdog` (heartbeat lock, latched STOP, Manual-mode lock that b
 ROS1 bridge. Contract, data flow, parameters and the on-robot test procedure:
 [teleop.md](teleop.md).
 
+## 8. ROS1 bridge to the Husky
+
+The Husky onboard PC runs ROS1 Noetic; the mini PC runs ROS 2 Jazzy, which has no official
+`ros1_bridge` and cannot install ROS1. Decision (design, not built yet): a small project relay node,
+`husky_ros1_relay` (`rclpy`), talks to the **Husky's own ROS1 rosbridge** (`ws://192.168.131.1:9090`)
+over the LAN cable for a fixed list of topics. No ROS1 runs on the mini PC and only TCP 9090 crosses
+the cable.
+
+| ROS 2 (mini PC) | Direction | ROS1 (Husky) | Notes |
+|---|---|---|---|
+| `/husky/cmd_vel` | → | `/cmd_vel` | `speed_gate` output into the Husky's `twist_mux` (`external`, priority 1); Clearpath joystick keeps priority |
+| `/status` | ← | `/status` | `husky_msgs/HuskyStatus`: battery, temperatures, e-stop |
+| `/odometry/filtered` | ← | `/odometry/filtered` | Husky EKF, 10 Hz for the dashboard |
+| `/husky/diagnostics` | ← | `/diagnostics` | optional |
+
+If the relay, the cable or the Husky's rosbridge fails, no command reaches the Husky and its own
+controller timeout (0.25 s, to confirm) stops it. Fallback if the relay is too slow or unstable on
+the robot: `ros1_bridge parameter_bridge` in Docker (Jazzy + Noetic in one `ubuntu:noble` image), same
+topic names. The relay itself runs natively (systemd, no Docker), as decided with the user. Options compared, networking, boot services and the on-robot test
+plan: [ros1-bridge.md](ros1-bridge.md).
+
 ## Roadmap
 
-1. [ ] ROS1<->ROS2 bridge: mini PC can drive the Husky (`cmd_vel`) and read battery and odometry.
+1. [ ] ROS1<->ROS2 bridge: mini PC can drive the Husky (`cmd_vel`) and read battery and odometry. Design: relay over the Husky's rosbridge ([ros1-bridge.md](ros1-bridge.md)).
 2. [ ] Sensor nodes: GPS, IMU, 3 cameras (go2rtc streams + `_lo` streams); ESP32 camera servo.
 3. [ ] Tailscale on mini PC and laptop.
 4. [x] Dashboard v1 (mock data): map with robot position, waypoints, video player (WebRTC), telemetry, STOP. See `dashboard/README.md`.
@@ -163,3 +184,4 @@ ROS1 bridge. Contract, data flow, parameters and the on-robot test procedure:
 - Which GPS module (standard or RTK)?
 - Which of the three cameras (if any) is on the ESP32 servo?
 - Which router (4G or 5G SIM, external antenna)?
+- ROS1 relay: Husky `twist_mux` inputs and timeouts, `HuskyStatus` fields and topic rates to confirm on the robot ([ros1-bridge.md](ros1-bridge.md#7-unsure--to-verify-on-the-hardware)).

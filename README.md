@@ -10,7 +10,7 @@ The dashboard lives in [`dashboard/`](dashboard/README.md) (`cd dashboard && npm
 [Laptop: dashboard]  <-WiFi->  [Mini PC: ROS 2 Jazzy]  <-LAN->  [Husky onboard PC: ROS1 Noetic]
                                  - camera, GPS, ESP32              - motor driver, odometry
                                  - object/road detection
-                                 - ROS1 <-> ROS2 bridge (Docker)
+                                 - ROS1 <-> ROS2 relay (native)
 ```
 
 ## Mini PC
@@ -27,7 +27,7 @@ Do **not** run `do-release-upgrade`: ROS 2 Jazzy needs Ubuntu 24.04.
 
 ### Headless use
 
-Full start-up checklist for a session (Husky, tunnel, dashboard): [docs/startup.md](docs/startup.md).
+Full start-up checklist for a session (Husky, tunnel, dashboard): [docs/startup.md](docs/startup.md). From the laptop the whole session starts with `bash laptop/start_session.sh` (after `bash laptop/setup_ssh.sh` once).
 
 1. Turn on the phone hotspot the mini PC is saved to, and join it with the laptop.
 2. Power the mini PC (BIOS is set to power on when AC is applied).
@@ -69,6 +69,17 @@ Host husky-a200
   User administrator
   ProxyJump husky-box
 ```
+
+On the Husky, `ros.service` (Clearpath robot_upstart) starts the base, the VLP-16 and rosbridge
+(port 9090) at boot from the launch files in `/etc/ros/noetic/ros.d/`. Rosbridge was added once with:
+
+```bash
+printf '<launch>\n  <include file="$(find rosbridge_server)/launch/rosbridge_websocket.launch"/>\n</launch>\n' | sudo tee /etc/ros/noetic/ros.d/rosbridge.launch
+sudo systemctl restart ros
+```
+
+(undo: `sudo rm /etc/ros/noetic/ros.d/rosbridge.launch && sudo systemctl restart ros`).
+`husky_core.service` fails at boot because it duplicates `ros.service` (port 11311 in use); ignore it.
 
 BIOS notes (MSI): Boot > UEFI Hard Disk Drive BBS Priorities must list `ubuntu` first, or the firmware keeps booting Windows. Advanced > Power Management: Restore after AC Power Loss = Power On, ErP Ready = Disabled.
 

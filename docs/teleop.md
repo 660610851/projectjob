@@ -69,8 +69,8 @@ Nav2 (velocity smoother) ──> /nav/cmd_vel ───────────�
                                              /safety/lock/estop   (253, future)
                                              /safety/lock/manual  (50: blocks Nav2 in Manual)
 
-/cmd_vel_mux ──> [speed_gate] x /ai/speed_scale ──> /husky/cmd_vel ──> ROS1 bridge ──> Husky base
-                  stop/link lock -> 0 at once        (TODO: confirm)     (Docker)       (ROS1 Noetic)
+/cmd_vel_mux ──> [speed_gate] x /ai/speed_scale ──> /husky/cmd_vel ──> ROS1 relay  ──> Husky base
+                  stop/link lock -> 0 at once        (TODO: confirm)     (native)       (ROS1 Noetic)
 ```
 
 The AI gate sits **after** `twist_mux`, so an AI person-stop also stops manual driving. The
@@ -91,7 +91,8 @@ for a timeout.
 Output `cmd_vel_out` is remapped to `/cmd_vel_mux`.
 
 **TODO(robot): Husky input topic.** The gate publishes on `/husky/cmd_vel` (parameter
-`speed_gate.output_topic`). The ROS1 bridge must forward exactly this topic to the Husky base
+`speed_gate.output_topic`). The planned relay forwards it to the Husky's `/cmd_vel`
+([ros1-bridge.md](ros1-bridge.md#3-topics)). The ROS1 bridge must forward exactly this topic to the Husky base
 driver's input. On the Husky (Noetic, `husky_base`) that is usually `/cmd_vel`, which feeds the
 Husky's **own** `twist_mux` (joystick > interactive markers > external `cmd_vel`), which in turn
 drives `husky_velocity_controller/cmd_vel`. Confirm on the robot with `rostopic info /cmd_vel`

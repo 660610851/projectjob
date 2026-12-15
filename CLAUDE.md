@@ -15,8 +15,8 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 - Mini PC: MSI Cubi NUC AI (Core Ultra 7 155H, 16 GB), Ubuntu 24.04 LTS (`noble`), dual boot with Windows.
 - Hostname `husky-box`, user `husky`, reachable as `husky-box.local` (avahi) over the phone hotspot.
 - ROS 2 **Jazzy** (`ros-base`, headless, no GUI packages) on the mini PC. `ROS_DOMAIN_ID=42` everywhere (mini PC, laptop, dashboard).
-- Husky onboard PC runs ROS1 **Noetic**; it is reached through a ROS1 <-> ROS2 bridge running in **Docker** on the mini PC.
-- Husky onboard PC: hostname `cpr-a200-1068`, Ubuntu 20.04, user `administrator`, fixed LAN IP `192.168.131.1/24` (its Wi-Fi IP changes: do not use it). Mini PC port `enp86s0` is cabled to it as `192.168.131.10/24` (NetworkManager profile `husky-lan`, no gateway). Never put the Husky password in the repo.
+- Husky onboard PC runs ROS1 **Noetic**; it is reached through a ROS1 <-> ROS2 relay (`husky_ros1_relay`) that runs **natively** on the mini PC (ROS 2 package in `ros2_ws`, systemd service, no Docker) and talks to the Husky's ROS1 rosbridge over the LAN. Fallback only if the relay fails on the robot: `ros1_bridge` in Docker.
+- Husky onboard PC: hostname `cpr-a200-1068`, Ubuntu 20.04, user `administrator`, fixed LAN IP `192.168.131.1/24` (its Wi-Fi IP changes: do not use it). Mini PC port `enp86s0` is cabled to it as `192.168.131.10/24` (NetworkManager profile `husky-lan`, no gateway). Its base, LiDAR and rosbridge (port 9090) start from `ros.service` (robot_upstart, launch files in `/etc/ros/noetic/ros.d/`, incl. our `rosbridge.launch`; tested after a reboot); `/usr/sbin/ros-start` hard-codes `ROS_HOSTNAME=cpr-a200-1068`, so the mini PC maps that name in `/etc/hosts`; `husky_core.service` is a failing duplicate. Never put the Husky password in the repo.
 - Never suggest `do-release-upgrade`: Jazzy requires Ubuntu 24.04.
 - User `husky` is in groups `docker`, `dialout` (serial: ESP32, GPS) and `video` (camera).
 
@@ -29,8 +29,10 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 - `.claude/agents/`: project subagents. `ux-ui-designer` for dashboard UI/UX work, `ros-engineer` for ROS 2 / robot-side work. Delegate to them for work in their area.
 - `ros2_ws/`: ROS 2 Jazzy colcon workspace for the mini PC. `src/husky_teleop_safety`: keyboard teleop safety chain (teleop limiter, link watchdog + STOP latch, `twist_mux` config, AI speed gate); contract in `docs/teleop.md`. Check with `colcon build` and `colcon test`.
 - `docs/startup.md`: start-up checklist for a session (what starts by itself, rosbridge on the Husky, SSH tunnel, dashboard `.env.local`, troubleshooting, shutdown). Keep it current when start-up changes.
+- `docs/ros1-bridge.md`: ROS1 (Husky) <-> ROS 2 bridge design: options compared, chosen relay over the Husky's ROS1 rosbridge (`husky_ros1_relay`, not built yet), topic list, networking, boot services, on-robot test plan. Fallback `ros1_bridge` in Docker.
 - `docs/teleop.md`: keyboard teleop (Manual mode) contract between dashboard and robot, safety chain, keyboard map, on-robot test procedure.
 - `video/`: go2rtc config example and guide for the three USB webcams (front, left, right). `video/setup_go2rtc.sh` installs go2rtc on the mini PC as a systemd service (`go2rtc.service`, starts at boot); run with `sudo bash video/setup_go2rtc.sh`. Tested on the mini PC (service starts at boot) with two cameras (front, left) on their own USB ports, named by `/dev/v4l/by-id/`, H.264 encoded on Intel Quick Sync (`#hardware=vaapi`, ~73% to <10% CPU per camera): WebRTC plays smoothly in go2rtc and in the dashboard. Third camera and a USB hub not tested yet.
+- `laptop/`: scripts for the operator laptop (Linux, no sudo). `setup_ssh.sh` (once: `~/.ssh/config` hosts `husky-box` and `husky-a200` via ProxyJump, SSH key copied to both); `start_session.sh [robot|mock]` (checks, starts rosbridge on the Husky, SSH tunnel to localhost:9090, `npm run dev` with VITE_* set from the script, which win over `.env.local`). Mock mode tested in the cloud; robot mode and `setup_ssh.sh` not yet run on the laptop.
 - `minipc/setup_husky_lan.sh`: NetworkManager profile `husky-lan` for the mini PC <-> Husky cable (tested: ping and SSH work, also from the laptop via `ProxyJump`). Run with `sudo bash minipc/setup_husky_lan.sh`.
 - `minipc/setup_minipc.sh`: one-time, idempotent setup of the mini PC (system update, ROS 2 Jazzy, Docker, groups, `.bashrc`). Run with `sudo bash minipc/setup_minipc.sh`.
 - `.gitattributes`: forces LF line endings for `*.sh` (scripts are edited on Windows too).
@@ -48,7 +50,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board (robot_localization + Nav2 GPS waypoints); video via GStreamer + Intel Quick Sync H.264 + WebRTC (go2rtc/MediaMTX), never ROS images across the network; telemetry via foxglove_bridge/rosbridge WebSocket; remote access via Tailscale; no raw DDS over the internet; link watchdog stops the robot; AI only for perception, decisions are rules, and AI can only slow or stop the robot (never overrides safety).
 
 - [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
-- [ ] ROS1 <-> ROS2 bridge to the Husky onboard PC (Docker)
+- [ ] ROS1 <-> ROS2 bridge to the Husky onboard PC: designed (`docs/ros1-bridge.md`: relay over the Husky's rosbridge, runs natively under systemd, decided), not built
 - [ ] GPS, IMU, 3 cameras and ESP32 servo nodes (ROS 2); dashboard already shows all 3 cameras (front, left, right USB webcams)
 - [ ] Tailscale on mini PC and laptop
 - [x] Dashboard v1 (mock data): map, waypoints, video player, telemetry, STOP
