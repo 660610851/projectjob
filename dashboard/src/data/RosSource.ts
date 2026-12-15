@@ -7,6 +7,7 @@
 type RosLib = typeof import('roslib');
 
 import type { Action, Ros, Topic } from 'roslib';
+import { rosTypeName } from '../config';
 import { enuYawToHeading, quaternionYaw } from '../lib/geo';
 import { parseTeleopState, type DriveMode, type TwistCmd } from '../lib/teleop';
 import { missionMode, rosTopics } from './rosTopics';
@@ -87,8 +88,12 @@ export class RosSource implements RobotSource {
   private nav2GoalId: string | undefined;
   private lastMission: MissionWaypoint[] = [];
 
-  constructor(private readonly url: string) {
-    this.label = `ROS ${url}`;
+  constructor(
+    private readonly url: string,
+    /** 1 = ROS1 Noetic rosbridge (type names without /msg/), 2 = ROS 2 rosbridge. */
+    private readonly rosVersion: 1 | 2 = 2,
+  ) {
+    this.label = rosVersion === 1 ? `ROS1 ${url}` : `ROS ${url}`;
   }
 
   connect(): void {
@@ -174,7 +179,7 @@ export class RosSource implements RobotSource {
   }
 
   private topic<T>(ros: Ros, def: { name: string; type: string }, throttleMs = 0): Topic<T> {
-    const topic = new this.lib!.Topic<T>({ ros, name: def.name, messageType: def.type, throttle_rate: throttleMs });
+    const topic = new this.lib!.Topic<T>({ ros, name: def.name, messageType: rosTypeName(def.type, this.rosVersion), throttle_rate: throttleMs });
     this.topics.push(topic as Topic<unknown>);
     return topic;
   }
@@ -261,7 +266,7 @@ export class RosSource implements RobotSource {
     const getTime = new lib.Service<Record<string, never>, unknown>({
       ros,
       name: rosTopics.getTime.name,
-      serviceType: rosTopics.getTime.type,
+      serviceType: rosTypeName(rosTopics.getTime.type, this.rosVersion),
     });
     this.timers.push(
       setInterval(() => {

@@ -40,6 +40,7 @@ Copy `.env.example` to `.env` (or `.env.local`) and edit. Values are baked in at
 |---|---|---|
 | `VITE_SOURCE` | `mock` | `mock` = simulated robot, `ros` = rosbridge |
 | `VITE_ROSBRIDGE_URL` | `ws://husky-box:9090` | rosbridge_server WebSocket |
+| `VITE_ROS_VERSION` | `2` | `2` = ROS 2 rosbridge on the mini PC; `1` = a ROS1 Noetic rosbridge (type names without `/msg/`), e.g. the Husky's own for a quick test |
 | `VITE_GO2RTC_URL` | `http://husky-box:1984` | go2rtc HTTP API |
 | `VITE_CAMERAS` | `front:Front,left:Left,right:Right` | Cameras as go2rtc `stream:Label`, comma separated; the first starts as the large view |
 | `VITE_MOCK_VIDEO` | `false` | `true` shows real go2rtc cameras while the robot is mocked (test cameras on a laptop) |
