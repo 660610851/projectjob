@@ -194,8 +194,10 @@ merge into one bringup launch. Fallback B: `docker compose` file in `minipc/ros1
 ## 6. Test plan on the robot
 
 **Safety:** all four wheels off the ground (Husky on blocks), physical e-stop in hand, area clear.
-Do not test on the ground until every step passes. Mini PC terminals:
-`source /opt/ros/jazzy/setup.bash && source ~/projectjob/ros2_ws/install/setup.bash`.
+Do not test on the ground until every step passes. Nothing else may publish `/husky/cmd_vel` during
+steps 1-7 (do not start `husky_teleop_safety` yet). Mini PC terminals (`ssh husky@husky-box.local`):
+`source /opt/ros/jazzy/setup.bash && source ~/projectjob/ros2_ws/install/setup.bash`
+(`ROS_DOMAIN_ID=42` comes from `.bashrc`).
 
 1. **Husky facts** (`ssh husky-a200`):
    - `env | grep ROS_` → `ROS_MASTER_URI=http://127.0.0.1:11311`, `ROS_IP=192.168.131.1`.
@@ -204,7 +206,7 @@ Do not test on the ground until every step passes. Mini PC terminals:
    - `rosparam get /twist_mux/topics` and `rosparam get /twist_mux/locks` → `cmd_vel` priority 1,
      timeout 0.5; lock `e_stop`. `rosparam get /husky_velocity_controller/cmd_vel_timeout` → 0.25.
    - `rosmsg show husky_msgs/HuskyStatus` → compare with `ros2_ws/src/husky_msgs/msg/HuskyStatus.msg`
-     field by field.
+     field by field (names, types, order).
    - `rostopic hz /status /odometry/filtered /husky_velocity_controller/odom` → note the rates.
    - `rosnode list | grep rosbridge` and `sudo ss -ltnp | grep 9090` → rosbridge listening.
    - `date -u` on both machines → within a second (else set up `chrony` first).
@@ -212,37 +214,63 @@ Do not test on the ground until every step passes. Mini PC terminals:
    (`sudo apt install python3-websocket` once):
 
    ```bash
-   python3 - <<'EOF'
+   python3 - <<'PY'
    import json, websocket
    ws = websocket.create_connection('ws://192.168.131.1:9090', timeout=5)
    ws.send(json.dumps({'op': 'subscribe', 'topic': '/status', 'type': 'husky_msgs/HuskyStatus'}))
    print(json.loads(ws.recv())['msg']['battery_voltage'])
-   EOF
+   PY
    ```
 
    → the battery voltage (about 24-29 V).
-3. **Build**: `cd ~/projectjob/ros2_ws && rosdep install --from-paths src -y --ignore-src && colcon build && colcon test && colcon test-result --verbose`;
-   `ros2 interface show husky_msgs/msg/HuskyStatus` → the fields from step 1.
-4. **Read path**: start the relay (`ros2 launch husky_ros1_relay relay.launch.py`). In another
-   terminal: `ros2 topic echo --once /status` → battery voltage as in step 2, `e_stop` matches the
-   physical button (press it: `true`); `ros2 topic hz /odometry/filtered` → ~10 Hz;
-   `ros2 topic echo /husky/relay_state` → `"connected": true`. Push the Husky by hand on blocks
-   (spin a wheel): `/odometry/filtered` twist changes.
-5. **Dashboard over ROS 2**: `ros2 launch rosbridge_server rosbridge_websocket_launch.xml` on the mini
-   PC; on the laptop `VITE_SOURCE=ros VITE_ROS_VERSION=2 VITE_ROSBRIDGE_URL=ws://husky-box.local:9090`
+3. **Build** (on the mini PC, as `husky`; `git pull` first):
+
+   ```bash
+   sudo apt install -y python3-websocket python3-yaml
+   cd ~/projectjob/ros2_ws
+   source /opt/ros/jazzy/setup.bash
+   colcon build --packages-select husky_msgs husky_ros1_relay
+   colcon test --packages-select husky_ros1_relay && colcon test-result --verbose
+   source install/setup.bash
+   ros2 interface show husky_msgs/msg/HuskyStatus
+   ```
+
+   → build finishes, `56 tests, 0 errors, 0 failures`, and the interface lists the fields from
+   step 1. (`rosdep install --from-paths src -y --ignore-src` installs the same apt packages.)
+4. **Run by hand, read path**: `ros2 launch husky_ros1_relay relay.launch.py` → log line
+   `rosbridge link UP: ws://192.168.131.1:9090 (3 topics from the Husky, cmd -> /cmd_vel)`.
+   In a second terminal:
+   - `ros2 topic echo --once /status` → `battery_voltage` as in step 2; `e_stop` matches the
+     physical button (press it: `true`, release: `false`).
+   - `ros2 topic hz /odometry/filtered` → about 10 Hz.
+   - `ros2 topic echo --once /husky/diagnostics` → Husky diagnostics (optional topic).
+   - `ros2 topic echo /husky/relay_state --field data` → `{"connected":true,...}`, `msg_age_s` of
+     `/status` below about 1.5 s.
+   - Spin a wheel by hand: `/odometry/filtered` twist changes.
+5. **Dashboard over ROS 2** (optional now): `sudo apt install ros-jazzy-rosbridge-suite`, then
+   `ros2 launch rosbridge_server rosbridge_websocket_launch.xml` on the mini PC; on the laptop
+   `VITE_SOURCE=ros VITE_ROS_VERSION=2 VITE_ROSBRIDGE_URL=ws://husky-box.local:9090`
    and `npm run dev` (no tunnel) → `Source: ROS ws://husky-box.local:9090`, battery shown, speed 0.00.
 6. **Write path, without the safety chain, wheels up**: on the Husky `rostopic hz /cmd_vel` and
    `rostopic echo /husky_velocity_controller/cmd_vel`. On the mini PC:
    `ros2 topic pub -r 20 /husky/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.1}}"` → Husky shows
    ~20 Hz, `linear.x: 0.1`, wheels turn slowly forward. Ctrl+C → wheels stop within ~0.5 s and
    `/cmd_vel` goes silent. Also: ROS 2 `ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.1}}"`
-   → **nothing** on the Husky's `/cmd_vel`.
-7. **Failure tests, wheels up**, each while step 6's publisher runs:
-   - `pkill -f ros1_relay` → wheels stop within ~0.5 s; restart the relay → they turn again only
-     because the publisher still runs (with the safety chain, step 8 covers re-arm).
-   - Unplug the LAN cable → wheels stop; relay logs disconnect; plug back → relay reconnects.
-   - On the Husky, kill rosbridge (`rosnode kill /rosbridge_websocket`) → wheels stop; relay
-     reconnects when rosbridge is restarted.
+   → **nothing** on the Husky's `/cmd_vel`. And a clamp check:
+   `ros2 topic pub -r 20 /husky/cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0}, angular: {z: 9.0}}"`
+   for one second → Husky `/cmd_vel` shows `angular.z: 1.5` (keep it short: the wheels spin fast).
+7. **Failure tests, wheels up**, each while step 6's first publisher (`linear.x: 0.1`) runs:
+   - Ctrl+C the relay → wheels stop at once (a zero twist is sent on a clean stop); start it again
+     → wheels turn again only because the publisher still runs (with the safety chain, step 8
+     covers re-arm). `pkill -9 -f husky_ros1_relay/relay` (crash, no zero) → wheels stop within ~0.5 s
+     (Husky timeout).
+   - Unplug the LAN cable → wheels stop within ~0.5 s; relay logs `rosbridge link DOWN (no data or
+     pong for 1.0x s (link stalled))`; `/husky/relay_state` shows `"connected":false`. Plug back →
+     `link UP` within a few seconds, and **no burst** of old commands (on the Husky,
+     `rostopic echo /cmd_vel` shows only new messages).
+   - On the Husky, kill rosbridge (`rosnode kill /rosbridge_websocket`) → wheels stop; relay logs
+     `link DOWN` and retries every 1-5 s; reconnects when rosbridge is back
+     (`sudo systemctl restart ros`, base stops for ~30 s).
    - Hold the Clearpath joystick deadman and drive → the joystick wins.
    Record the stop times.
 8. **Full chain**: start the teleop safety chain (`ros2 launch husky_teleop_safety teleop_safety.launch.py`)
@@ -250,8 +278,12 @@ Do not test on the ground until every step passes. Mini PC terminals:
    steps 1-12.
 9. **Load**: `top` on the Husky during step 8 → rosbridge CPU (note it); `ros2 topic hz /husky/cmd_vel`
    vs `rostopic hz /cmd_vel` → same rate, jitter under ~10 ms.
-10. **Boot**: enable the services (section 5) and the Husky rosbridge at boot, power-cycle both, then
-    without any SSH: the dashboard connects to `ws://husky-box.local:9090` and shows the battery.
+10. **Boot**: stop the hand-started relay, then `cd ~/projectjob && sudo bash minipc/setup_ros_services.sh`
+    → `husky-ros1-relay.service: enabled and running`; `journalctl -u husky-ros1-relay -f` shows
+    `link UP`. Power-cycle both machines; without any SSH session `ros2 topic echo --once /status`
+    on the mini PC works. When rosbridge (ROS 2) also runs as a service
+    (`sudo bash minipc/setup_ros_services.sh relay rosbridge`), the dashboard connects to
+    `ws://husky-box.local:9090` and shows the battery. Undo: `sudo bash minipc/setup_ros_services.sh --remove relay`.
 
 ## 7. Unsure / to verify on the hardware
 
@@ -264,6 +296,13 @@ Do not test on the ground until every step passes. Mini PC terminals:
   step 9 is measured.
 - Whether anything on the Husky already publishes `/e_stop`.
 - The fallback B images (community builders) have not been built or reviewed here.
+- Relay: the stall timeout (1 s) and command age (0.2 s) are untested choices. Within the stall
+  window a few commands can still sit in the kernel's send queue; check in step 7 (cable pull) that
+  no burst arrives after replugging.
+- Relay: rosbridge on the Husky (Noetic `rosbridge_server`, tornado) is expected to answer WebSocket
+  pings; if `/husky/relay_state` flaps between connected and not while topics flow, check this first.
+- Relay: rosbridge's JSON for `NaN`/`inf` (e.g. odometry covariance) is handled as `NaN` or `null`;
+  not seen on the real robot yet.
 
 ## Sources (checked December 2026)
 

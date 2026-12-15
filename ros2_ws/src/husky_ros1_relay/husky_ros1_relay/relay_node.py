@@ -119,6 +119,10 @@ def main(args=None):
     except (KeyboardInterrupt, ExternalShutdownException):
         pass  # Ctrl+C or systemd stop (SIGTERM)
     finally:
+        # Ctrl+C reaches the node twice (terminal and ros2 launch); a second signal must not
+        # interrupt the clean-up (it is bounded: a few seconds at most).
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
         node.shutdown()
         node.destroy_node()
         rclpy.try_shutdown()
