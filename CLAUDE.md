@@ -16,6 +16,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 - Hostname `husky-box`, user `husky`, reachable as `husky-box.local` (avahi) over the phone hotspot.
 - ROS 2 **Jazzy** (`ros-base`, headless, no GUI packages) on the mini PC. `ROS_DOMAIN_ID=42` everywhere (mini PC, laptop, dashboard).
 - Husky onboard PC runs ROS1 **Noetic**; it is reached through a ROS1 <-> ROS2 bridge running in **Docker** on the mini PC.
+- Husky onboard PC: hostname `cpr-a200-1068`, Ubuntu 20.04, user `administrator`, fixed LAN IP `192.168.131.1/24` (its Wi-Fi IP changes: do not use it). Mini PC port `enp86s0` is cabled to it as `192.168.131.10/24` (NetworkManager profile `husky-lan`, no gateway). Never put the Husky password in the repo.
 - Never suggest `do-release-upgrade`: Jazzy requires Ubuntu 24.04.
 - User `husky` is in groups `docker`, `dialout` (serial: ESP32, GPS) and `video` (camera).
 
@@ -29,6 +30,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 - `ros2_ws/`: ROS 2 Jazzy colcon workspace for the mini PC. `src/husky_teleop_safety`: keyboard teleop safety chain (teleop limiter, link watchdog + STOP latch, `twist_mux` config, AI speed gate); contract in `docs/teleop.md`. Check with `colcon build` and `colcon test`.
 - `docs/teleop.md`: keyboard teleop (Manual mode) contract between dashboard and robot, safety chain, keyboard map, on-robot test procedure.
 - `video/`: go2rtc config example and guide for the three USB webcams (front, left, right). `video/setup_go2rtc.sh` installs go2rtc on the mini PC as a systemd service (`go2rtc.service`, starts at boot); run with `sudo bash video/setup_go2rtc.sh`. Tested on the mini PC (service starts at boot) with two cameras (front, left) on their own USB ports, named by `/dev/v4l/by-id/`, H.264 encoded on Intel Quick Sync (`#hardware=vaapi`, ~73% to <10% CPU per camera): WebRTC plays smoothly in go2rtc and in the dashboard. Third camera and a USB hub not tested yet.
+- `minipc/setup_husky_lan.sh`: NetworkManager profile `husky-lan` for the mini PC <-> Husky cable (tested: ping and SSH work, also from the laptop via `ProxyJump`). Run with `sudo bash minipc/setup_husky_lan.sh`.
 - `minipc/setup_minipc.sh`: one-time, idempotent setup of the mini PC (system update, ROS 2 Jazzy, Docker, groups, `.bashrc`). Run with `sudo bash minipc/setup_minipc.sh`.
 - `.gitattributes`: forces LF line endings for `*.sh` (scripts are edited on Windows too).
 
@@ -50,7 +52,7 @@ Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board 
 - [ ] Tailscale on mini PC and laptop
 - [x] Dashboard v1 (mock data): map, waypoints, video player, telemetry, STOP
 - [x] Dashboard Manual mode: Auto | Manual switch, keyboard teleop (mock robot drivable), `/teleop/state` panel (`docs/teleop.md`); not yet tested against the robot
-- [ ] Dashboard real-robot integration: rosbridge, go2rtc, robot-side mission node + heartbeat watchdog
+- [ ] Dashboard real-robot integration: rosbridge, go2rtc, robot-side mission node + heartbeat watchdog. Done so far: live cameras (go2rtc) and live Husky telemetry (battery, speed, link) straight from the Husky's ROS1 rosbridge with `VITE_ROS_VERSION=1` over an SSH tunnel (test path, `dashboard/README.md`)
 - [ ] Nav2 GPS waypoint following + click-to-go
 - [ ] Safety: link watchdog, stop button
 - [ ] Keyboard teleop (Manual mode): robot side written and unit tested (`ros2_ws/src/husky_teleop_safety`, `docs/teleop.md`), dashboard side done (Manual mode); not yet tested on the robot

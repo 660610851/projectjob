@@ -34,9 +34,21 @@ export function parseCameras(spec: string): Camera[] {
   return cams.length > 0 ? cams : [{ stream: 'camera', label: 'Camera' }];
 }
 
+/**
+ * ROS message/service type name for the rosbridge in use. The dashboard names types the ROS 2 way
+ * ("sensor_msgs/msg/NavSatFix"); a ROS1 rosbridge (e.g. the Husky's own, for a quick test) wants
+ * "sensor_msgs/NavSatFix", and rosapi's services live in package "rosapi" instead of "rosapi_msgs".
+ */
+export function rosTypeName(type: string, rosVersion: 1 | 2): string {
+  if (rosVersion === 2) return type;
+  return type.replace(/^rosapi_msgs\//, 'rosapi/').replace(/\/(msg|srv|action)\//, '/');
+}
+
 export const config = {
   source: (str(env.VITE_SOURCE, 'mock') === 'ros' ? 'ros' : 'mock') as SourceKind,
   rosbridgeUrl: str(env.VITE_ROSBRIDGE_URL, 'ws://husky-box:9090'),
+  /** 2 = rosbridge on the mini PC (ROS 2 Jazzy, the normal setup); 1 = a ROS1 Noetic rosbridge. */
+  rosVersion: (str(env.VITE_ROS_VERSION, '2') === '1' ? 1 : 2) as 1 | 2,
   go2rtcUrl: str(env.VITE_GO2RTC_URL, 'http://husky-box:1984').replace(/\/+$/, ''),
   /** Cameras shown in the video panel, in order. The first is the large view at start. */
   cameras: parseCameras(str(env.VITE_CAMERAS, 'front:Front,left:Left,right:Right')),
