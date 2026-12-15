@@ -1,0 +1,111 @@
+# Start-up checklist
+
+How to bring the whole system up for a session, as it works **today** (cameras live, Husky
+telemetry read from the Husky's own ROS1 rosbridge through an SSH tunnel). Steps 1 and 2 go away
+once the Husky starts rosbridge by itself and the ROS1 <-> ROS2 bridge runs on the mini PC; see
+[After the bridge](#after-the-bridge).
+
+```
+[Laptop] ~~phone hotspot Wi-Fi~~> [Mini PC husky-box] ==LAN enp86s0==> [Husky cpr-a200-1068]
+ dashboard :5173                    go2rtc :1984           192.168.131.10 -> 192.168.131.1
+ tunnel localhost:9090 ------------------------------------------------> rosbridge :9090
+```
+
+## Starts by itself
+
+| What | Where | Check |
+|---|---|---|
+| go2rtc (cameras) | mini PC, `go2rtc.service` | http://husky-box.local:1984 |
+| LAN IP `192.168.131.10` | mini PC, NetworkManager profile `husky-lan` | `ping -c 3 192.168.131.1` on the mini PC |
+| Husky base (`husky_core`) | Husky | `rostopic list` on the Husky shows `/status`, `/odometry/filtered` |
+
+## 0. Hardware
+
+1. Turn on the phone hotspot; join it with the laptop.
+2. Cable the mini PC's `enp86s0` port to the Husky computer's LAN port. Plug in the cameras.
+3. Power the Husky, then the mini PC. Wait 1-2 minutes.
+
+## 1. rosbridge on the Husky (laptop terminal 1)
+
+```bash
+ssh -J husky@husky-box.local administrator@192.168.131.1
+```
+
+(or `ssh husky-a200` with the laptop `~/.ssh/config` from the [README](../README.md)). Then:
+
+```bash
+rosnode list | grep rosbridge
+```
+
+- `/rosbridge_websocket` listed: go to step 2.
+- Not listed: start it and leave this window open:
+
+  ```bash
+  roslaunch rosbridge_server rosbridge_websocket.launch
+  ```
+
+- `Address already in use`: a stale rosbridge (started with an old IP) holds port 9090. Find it
+  with `sudo ss -ltnp | grep 9090`, check it is rosbridge with `ps -o pid,user,lstart,cmd -p <pid>`,
+  `kill <pid>`, then run the `roslaunch` above.
+
+The Husky's `~/.bashrc` must have `ROS_MASTER_URI=http://127.0.0.1:11311` and
+`ROS_IP=192.168.131.1` and no `ROS_HOSTNAME` (check with `env | grep ROS_`): its Wi-Fi IP changes.
+
+## 2. Tunnel to rosbridge (laptop terminal 2)
+
+```bash
+ssh -N -L 9090:127.0.0.1:9090 -J husky@husky-box.local administrator@192.168.131.1
+```
+
+It asks for the mini PC password, then the Husky password, then prints nothing. That is normal:
+leave it open. Ctrl+C closes the tunnel.
+
+## 3. Dashboard (laptop terminal 3)
+
+`dashboard/.env.local` on the laptop:
+
+```
+VITE_SOURCE=ros
+VITE_ROS_VERSION=1
+VITE_ROSBRIDGE_URL=ws://localhost:9090
+VITE_GO2RTC_URL=http://husky-box.local:1984
+VITE_CAMERAS=front:Front,left:Left
+```
+
+```bash
+cd ~/projectjob/dashboard && npm run dev
+```
+
+Open http://localhost:5173. Expect `Source: ROS1 ws://localhost:9090`, Link OK, the Husky's battery
+voltage, speed 0.00 when parked, and the camera views. GPS, CPU, 4G and mission stay empty for now;
+heading is odometry yaw, not true north. For the simulated robot instead, set `VITE_SOURCE=mock`
+and `VITE_MOCK_VIDEO=true`, then restart `npm run dev` (it reads `.env.local` only at start).
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Cannot SSH to the mini PC | Laptop and mini PC on the same hotspot; `ssh husky@husky-box.local` |
+| Mini PC cannot reach the Husky | On the mini PC: `ping -c 3 192.168.131.1`; cable in the Husky computer's port, Husky on; `nmcli connection up husky-lan` |
+| `ssh 192.168.131.1` from the laptop hangs | The laptop has no route to that network: use `-J husky@husky-box.local` |
+| `Source: Mock` | `.env.local` not updated, or `npm run dev` not restarted |
+| LINK LOST | Tunnel (step 2) or rosbridge (step 1) closed |
+| Camera says `go2rtc answered HTTP 500` | Cameras plugged in? On the mini PC: `ls /dev/v4l/by-id/`, `journalctl -u go2rtc -n 20 --no-pager` |
+| Video lags or stutters | Phone hotspot overloaded: `ping husky-box.local` from the laptop; see [video/README.md](../video/README.md) |
+| `npm run dev`: another Vite dev process | An old one is still running: Ctrl+C it, or `kill <pid>` from the message |
+
+## Shut down
+
+1. Mini PC: `sudo poweroff`.
+2. Husky: SSH in, `sudo poweroff`, then switch the robot off.
+
+Do not run `do-release-upgrade` on the mini PC even though the login banner offers Ubuntu 26.04:
+ROS 2 Jazzy needs 24.04.
+
+## After the bridge
+
+Planned (see [architecture.md](architecture.md)): the Husky's boot services use
+`ROS_IP=192.168.131.1` and start rosbridge, and a ROS1 <-> ROS2 bridge runs in Docker on the mini PC
+with rosbridge on the mini PC. Start-up then becomes: power everything (step 0), then
+`npm run dev` on the laptop with `VITE_ROSBRIDGE_URL=ws://husky-box.local:9090` and
+`VITE_ROS_VERSION=2`. No SSH, no tunnel.
