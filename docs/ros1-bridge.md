@@ -214,7 +214,7 @@ Do not test on the ground until every step passes. Mini PC terminals:
   public `husky_control` Noetic config; this robot's config may differ (step 1).
 - `HuskyStatus` fields copied from the public Noetic `husky_msgs`; confirm with `rosmsg show`.
 - `/status` and odometry rates, and whether an IMU is fitted (`/imu/data`).
-- Rosbridge from `/etc/ros/noetic/ros.d/rosbridge.launch` comes up after `sudo systemctl restart ros` and after a Husky reboot (being tested).
+- Rosbridge from `/etc/ros/noetic/ros.d/rosbridge.launch`: comes up after `sudo systemctl restart ros` (tested); after a full Husky reboot (to confirm).
 - Latency and jitter of the rosbridge path, and the Husky rosbridge's CPU load, are estimates until
   step 9 is measured.
 - Whether anything on the Husky already publishes `/e_stop`.

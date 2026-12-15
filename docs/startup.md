@@ -37,7 +37,7 @@ cameras, no Husky needed. Steps 1-3 below are the same thing by hand, for when s
 |---|---|---|
 | go2rtc (cameras) | mini PC, `go2rtc.service` | http://husky-box.local:1984 |
 | LAN IP `192.168.131.10` | mini PC, NetworkManager profile `husky-lan` | `ping -c 3 192.168.131.1` on the mini PC |
-| Husky base (`husky_core`) | Husky | `rostopic list` on the Husky shows `/status`, `/odometry/filtered` |
+| Husky base, LiDAR and rosbridge | Husky, `ros.service` (launches every file in `/etc/ros/noetic/ros.d/`, incl. `rosbridge.launch`) | `rosnode list` on the Husky shows `/rosbridge_websocket`, `/rosapi`; `rostopic list` shows `/status`, `/odometry/filtered` |
 
 ## 0. Hardware
 
@@ -46,6 +46,10 @@ cameras, no Husky needed. Steps 1-3 below are the same thing by hand, for when s
 3. Power the Husky, then the mini PC. Wait 1-2 minutes.
 
 ## 1. rosbridge on the Husky (laptop terminal 1)
+
+Rosbridge now starts with the Husky (`ros.service`); this step is only a check. If it is missing,
+`sudo systemctl restart ros` on the Husky restarts the base and rosbridge (robot parked: the base
+stops for about 30 s), or start it by hand as below.
 
 ```bash
 ssh -J husky@husky-box.local administrator@192.168.131.1
