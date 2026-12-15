@@ -11,6 +11,26 @@ once the Husky starts rosbridge by itself and the ROS1 <-> ROS2 bridge runs on t
  tunnel localhost:9090 ------------------------------------------------> rosbridge :9090
 ```
 
+## Quick start (one command)
+
+Once per laptop (writes `~/.ssh/config` and copies an SSH key; asks each password one last time):
+
+```bash
+cd ~/projectjob && bash laptop/setup_ssh.sh
+```
+
+Every session, after [step 0](#0-hardware):
+
+```bash
+cd ~/projectjob && bash laptop/start_session.sh
+```
+
+It checks the mini PC and the Husky, starts rosbridge on the Husky (restarting a stale one on port
+9090), opens the tunnel, checks go2rtc and runs the dashboard at http://localhost:5173 with the
+right settings (no need to edit `.env.local`; only `VITE_CAMERAS` is read from it). Ctrl+C quits
+and closes the tunnel. `bash laptop/start_session.sh mock` runs the simulated robot with the real
+cameras, no Husky needed. Steps 1-3 below are the same thing by hand, for when something fails.
+
 ## Starts by itself
 
 | What | Where | Check |
