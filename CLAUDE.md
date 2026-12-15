@@ -29,6 +29,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 - `.claude/agents/`: project subagents. `ux-ui-designer` for dashboard UI/UX work, `ros-engineer` for ROS 2 / robot-side work. Delegate to them for work in their area.
 - `ros2_ws/`: ROS 2 Jazzy colcon workspace for the mini PC. `src/husky_teleop_safety`: keyboard teleop safety chain (teleop limiter, link watchdog + STOP latch, `twist_mux` config, AI speed gate); contract in `docs/teleop.md`. Check with `colcon build` and `colcon test`.
 - `docs/startup.md`: start-up checklist for a session (what starts by itself, rosbridge on the Husky, SSH tunnel, dashboard `.env.local`, troubleshooting, shutdown). Keep it current when start-up changes.
+- `docs/ros1-bridge.md`: ROS1 (Husky) <-> ROS 2 bridge design: options compared, chosen relay over the Husky's ROS1 rosbridge (`husky_ros1_relay`, not built yet), topic list, networking, boot services, on-robot test plan. Fallback `ros1_bridge` in Docker.
 - `docs/teleop.md`: keyboard teleop (Manual mode) contract between dashboard and robot, safety chain, keyboard map, on-robot test procedure.
 - `video/`: go2rtc config example and guide for the three USB webcams (front, left, right). `video/setup_go2rtc.sh` installs go2rtc on the mini PC as a systemd service (`go2rtc.service`, starts at boot); run with `sudo bash video/setup_go2rtc.sh`. Tested on the mini PC (service starts at boot) with two cameras (front, left) on their own USB ports, named by `/dev/v4l/by-id/`, H.264 encoded on Intel Quick Sync (`#hardware=vaapi`, ~73% to <10% CPU per camera): WebRTC plays smoothly in go2rtc and in the dashboard. Third camera and a USB hub not tested yet.
 - `laptop/`: scripts for the operator laptop (Linux, no sudo). `setup_ssh.sh` (once: `~/.ssh/config` hosts `husky-box` and `husky-a200` via ProxyJump, SSH key copied to both); `start_session.sh [robot|mock]` (checks, starts rosbridge on the Husky, SSH tunnel to localhost:9090, `npm run dev` with VITE_* set from the script, which win over `.env.local`). Mock mode tested in the cloud; robot mode and `setup_ssh.sh` not yet run on the laptop.
@@ -49,7 +50,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board (robot_localization + Nav2 GPS waypoints); video via GStreamer + Intel Quick Sync H.264 + WebRTC (go2rtc/MediaMTX), never ROS images across the network; telemetry via foxglove_bridge/rosbridge WebSocket; remote access via Tailscale; no raw DDS over the internet; link watchdog stops the robot; AI only for perception, decisions are rules, and AI can only slow or stop the robot (never overrides safety).
 
 - [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
-- [ ] ROS1 <-> ROS2 bridge to the Husky onboard PC (Docker)
+- [ ] ROS1 <-> ROS2 bridge to the Husky onboard PC: designed (`docs/ros1-bridge.md`: relay over the Husky's rosbridge; native vs Docker awaits the user's decision), not built
 - [ ] GPS, IMU, 3 cameras and ESP32 servo nodes (ROS 2); dashboard already shows all 3 cameras (front, left, right USB webcams)
 - [ ] Tailscale on mini PC and laptop
 - [x] Dashboard v1 (mock data): map, waypoints, video player, telemetry, STOP

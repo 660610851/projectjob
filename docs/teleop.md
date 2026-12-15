@@ -91,7 +91,8 @@ for a timeout.
 Output `cmd_vel_out` is remapped to `/cmd_vel_mux`.
 
 **TODO(robot): Husky input topic.** The gate publishes on `/husky/cmd_vel` (parameter
-`speed_gate.output_topic`). The ROS1 bridge must forward exactly this topic to the Husky base
+`speed_gate.output_topic`). The planned relay forwards it to the Husky's `/cmd_vel`
+([ros1-bridge.md](ros1-bridge.md#3-topics)). The ROS1 bridge must forward exactly this topic to the Husky base
 driver's input. On the Husky (Noetic, `husky_base`) that is usually `/cmd_vel`, which feeds the
 Husky's **own** `twist_mux` (joystick > interactive markers > external `cmd_vel`), which in turn
 drives `husky_velocity_controller/cmd_vel`. Confirm on the robot with `rostopic info /cmd_vel`

@@ -124,8 +124,8 @@ ROS 2 Jazzy needs 24.04.
 
 ## After the bridge
 
-Planned (see [architecture.md](architecture.md)): the Husky's boot services use
-`ROS_IP=192.168.131.1` and start rosbridge, and a ROS1 <-> ROS2 bridge runs in Docker on the mini PC
-with rosbridge on the mini PC. Start-up then becomes: power everything (step 0), then
+Planned (see [ros1-bridge.md](ros1-bridge.md)): the Husky starts rosbridge at boot
+(`/etc/ros/noetic/ros.d/rosbridge.launch`), the `husky_ros1_relay` on the mini PC connects to it, and
+rosbridge (ROS 2) runs on the mini PC, all started by systemd. Start-up then becomes: power everything (step 0), then
 `npm run dev` on the laptop with `VITE_ROSBRIDGE_URL=ws://husky-box.local:9090` and
 `VITE_ROS_VERSION=2`. No SSH, no tunnel.
