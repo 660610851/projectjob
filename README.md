@@ -88,7 +88,7 @@ BIOS notes (MSI): Boot > UEFI Hard Disk Drive BBS Priorities must list `ubuntu` 
 Design and full roadmap: [docs/architecture.md](docs/architecture.md).
 
 - [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
-- [ ] Connect mini PC to the Husky onboard PC (ROS1 bridge): LAN link and SSH done (`minipc/setup_husky_lan.sh`), bridge to do
+- [ ] Connect mini PC to the Husky onboard PC (ROS1 bridge): LAN link and SSH done (`minipc/setup_husky_lan.sh`); relay written and tested off-robot (`ros2_ws/src/husky_ros1_relay`, service via `minipc/setup_ros_services.sh`), on-robot test to do ([docs/ros1-bridge.md](docs/ros1-bridge.md#6-test-plan-on-the-robot))
 - [ ] Camera, GPS, ESP32 servo nodes
 - [x] Dashboard v1 with mock data: map, waypoints, video player, telemetry, STOP ([dashboard/](dashboard/README.md))
 - [ ] AI detection of people and obstacles + rule-based decisions ([docs/ai-decision.md](docs/ai-decision.md))

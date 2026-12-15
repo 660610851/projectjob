@@ -147,7 +147,7 @@ ROS1 bridge. Contract, data flow, parameters and the on-robot test procedure:
 ## 8. ROS1 bridge to the Husky
 
 The Husky onboard PC runs ROS1 Noetic; the mini PC runs ROS 2 Jazzy, which has no official
-`ros1_bridge` and cannot install ROS1. Decision (design, not built yet): a small project relay node,
+`ros1_bridge` and cannot install ROS1. Decision (written December 2026, not yet tested on the robot): a small project relay node,
 `husky_ros1_relay` (`rclpy`), talks to the **Husky's own ROS1 rosbridge** (`ws://192.168.131.1:9090`)
 over the LAN cable for a fixed list of topics. No ROS1 runs on the mini PC and only TCP 9090 crosses
 the cable.
@@ -167,7 +167,7 @@ plan: [ros1-bridge.md](ros1-bridge.md).
 
 ## Roadmap
 
-1. [ ] ROS1<->ROS2 bridge: mini PC can drive the Husky (`cmd_vel`) and read battery and odometry. Design: relay over the Husky's rosbridge ([ros1-bridge.md](ros1-bridge.md)).
+1. [ ] ROS1<->ROS2 bridge: mini PC can drive the Husky (`cmd_vel`) and read battery and odometry. Relay over the Husky's rosbridge written (`ros2_ws/src/husky_ros1_relay`), on-robot test pending ([ros1-bridge.md](ros1-bridge.md#6-test-plan-on-the-robot)).
 2. [ ] Sensor nodes: GPS, IMU, 3 cameras (go2rtc streams + `_lo` streams); ESP32 camera servo.
 3. [ ] Tailscale on mini PC and laptop.
 4. [x] Dashboard v1 (mock data): map with robot position, waypoints, video player (WebRTC), telemetry, STOP. See `dashboard/README.md`.

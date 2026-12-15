@@ -91,7 +91,7 @@ for a timeout.
 Output `cmd_vel_out` is remapped to `/cmd_vel_mux`.
 
 **TODO(robot): Husky input topic.** The gate publishes on `/husky/cmd_vel` (parameter
-`speed_gate.output_topic`). The planned relay forwards it to the Husky's `/cmd_vel`
+`speed_gate.output_topic`). The relay (`husky_ros1_relay`) forwards it to the Husky's `/cmd_vel`
 ([ros1-bridge.md](ros1-bridge.md#3-topics)). The ROS1 bridge must forward exactly this topic to the Husky base
 driver's input. On the Husky (Noetic, `husky_base`) that is usually `/cmd_vel`, which feeds the
 Husky's **own** `twist_mux` (joystick > interactive markers > external `cmd_vel`), which in turn
@@ -179,7 +179,7 @@ File: [`config/teleop_safety.yaml`](../ros2_ws/src/husky_teleop_safety/config/te
 | `scale_timeout_s` | 1.0 | Enabled and no `/ai/speed_scale` → 0 |
 | `scale_rise_per_s` | 0.5 | Scale increases are rate limited; decreases are immediate |
 | `input_timeout_s` | 0.25 | No twist_mux output → 3 zero twists to the Husky, then silence |
-| `output_topic` | `/husky/cmd_vel` | TODO: confirm with the bridge |
+| `output_topic` | `/husky/cmd_vel` | Forwarded by `husky_ros1_relay` to the Husky `/cmd_vel`; confirm on the robot |
 | `lock_topics` | `[/safety/lock/stop, /safety/lock/link]` | Locks that force zero in the gate too |
 
 `/ai/speed_scale` is `std_msgs/msg/Float32`, 0.0-1.0 (clamped; NaN = 0).
@@ -224,7 +224,7 @@ ros2 launch husky_teleop_safety teleop_safety.launch.py
 physical e-stop within reach, and keep the area clear. Do the floor test only after every step
 below passed on blocks.
 
-Prerequisites: the ROS1 bridge forwards `/husky/cmd_vel` to the Husky input (see the TODO above),
+Prerequisites: the ROS1 relay runs and forwards `/husky/cmd_vel` to the Husky input ([ros1-bridge.md](ros1-bridge.md#6-test-plan-on-the-robot) steps 1-7 passed),
 rosbridge runs on port 9090, and the dashboard build with Manual mode is open. Open three SSH
 terminals on the mini PC (`source /opt/ros/jazzy/setup.bash && source ~/projectjob/ros2_ws/install/setup.bash`
 in each).

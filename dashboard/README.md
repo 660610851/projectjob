@@ -154,6 +154,7 @@ All names and types are in [`src/data/rosTopics.ts`](src/data/rosTopics.ts).
 | sub | `/fix` | `sensor_msgs/msg/NavSatFix` | Position, fix quality |
 | sub | `/odometry/filtered` | `nav_msgs/msg/Odometry` | Speed, heading (ENU yaw -> compass) |
 | sub | `/status` | `husky_msgs/msg/HuskyStatus` | Battery voltage (TODO: confirm via bridge) |
+| (sub) | `/husky/relay_state` | `std_msgs/msg/String` (JSON) | In `rosTopics.ts` only, not used yet: mini PC <-> Husky relay link (`connected`, `msg_age_s`, `last_error`); ROS 2 path only |
 | sub | `/dashboard/system` | `std_msgs/msg/String` (JSON) | `cpu_pct`, `cpu_temp_c`, `upload_mbps`, `signal_dbm` |
 | sub | `/dashboard/mission_state` | `std_msgs/msg/String` (JSON) | `state`, `active_index`, `total`, `distance_m` |
 | pub | `/dashboard/mission_cmd` | `std_msgs/msg/String` (JSON) | `start` (with waypoints), `pause`, `resume`, `stop`, `reset` |

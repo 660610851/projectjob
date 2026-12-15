@@ -39,7 +39,7 @@ speed_gate:
     zero_burst: 3
     rate_hz: 20.0
     input_topic: /cmd_vel_mux
-    # TODO(robot): the ROS 2 topic the ROS1 bridge forwards to the Husky base driver.
+    # Forwarded by husky_ros1_relay to the Husky's /cmd_vel (TODO(robot): confirm on the robot).
     output_topic: /husky/cmd_vel
     scale_topic: /ai/speed_scale
     lock_topics: [/safety/lock/stop, /safety/lock/link]

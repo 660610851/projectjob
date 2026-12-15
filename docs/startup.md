@@ -1,9 +1,9 @@
 # Start-up checklist
 
 How to bring the whole system up for a session, as it works **today** (cameras live, Husky
-telemetry read from the Husky's own ROS1 rosbridge through an SSH tunnel). Steps 1 and 2 go away
-once the Husky starts rosbridge by itself and the ROS1 <-> ROS2 bridge runs on the mini PC; see
-[After the bridge](#after-the-bridge).
+telemetry read from the Husky's own ROS1 rosbridge through an SSH tunnel). This stays the working
+path until the ROS1 <-> ROS2 relay (written, not yet tested on the robot) passes its on-robot test;
+then steps 1 and 2 go away, see [After the bridge](#after-the-bridge).
 
 ```
 [Laptop] ~~phone hotspot Wi-Fi~~> [Mini PC husky-box] ==LAN enp86s0==> [Husky cpr-a200-1068]
@@ -128,8 +128,29 @@ ROS 2 Jazzy needs 24.04.
 
 ## After the bridge
 
-Planned (see [ros1-bridge.md](ros1-bridge.md)): the Husky starts rosbridge at boot
-(`/etc/ros/noetic/ros.d/rosbridge.launch`), the `husky_ros1_relay` on the mini PC connects to it, and
-rosbridge (ROS 2) runs on the mini PC, all started by systemd. Start-up then becomes: power everything (step 0), then
-`npm run dev` on the laptop with `VITE_ROSBRIDGE_URL=ws://husky-box.local:9090` and
-`VITE_ROS_VERSION=2`. No SSH, no tunnel.
+Status: the relay `husky_ros1_relay` is written and its systemd unit can be installed with
+`minipc/setup_ros_services.sh`, but it has **not been tested on the robot**: run the test plan in
+[ros1-bridge.md](ros1-bridge.md#6-test-plan-on-the-robot) first, and keep using steps 1-3 above
+until it passes.
+
+Target start-up: the Husky starts rosbridge at boot (`/etc/ros/noetic/ros.d/rosbridge.launch`, done),
+`husky-ros1-relay.service` on the mini PC connects to it, and rosbridge (ROS 2) runs on the mini PC
+(`husky-rosbridge.service`), all started by systemd
+(`sudo bash minipc/setup_ros_services.sh relay rosbridge`, plus `teleop-safety` for driving). Start-up
+then becomes: power everything (step 0), then `npm run dev` on the laptop with
+`VITE_ROSBRIDGE_URL=ws://husky-box.local:9090` and `VITE_ROS_VERSION=2`. No SSH, no tunnel.
+
+Checks on the mini PC: `systemctl status husky-ros1-relay`, `journalctl -u husky-ros1-relay -n 20`
+(`rosbridge link UP`), and
+`ros2 topic echo --once /husky/relay_state --field data` (`"connected":true`).
+
+| Symptom (relay path) | Check |
+|---|---|
+| `/husky/relay_state` says `"connected":false` | `last_error` in the same message; `nc -zv 192.168.131.1 9090` on the mini PC; Husky rosbridge running (step 1) |
+| Relay log: `cannot republish /status as husky_msgs/msg/HuskyStatus` | The Husky's `HuskyStatus` differs from `ros2_ws/src/husky_msgs/msg/HuskyStatus.msg`: compare with `rosmsg show husky_msgs/HuskyStatus` |
+| Service does not start | `journalctl -u husky-ros1-relay -n 50 --no-pager`; workspace built (`colcon build --packages-select husky_msgs husky_ros1_relay`) |
+
+What the dashboard needs for this path (not done yet): only the settings above
+(`VITE_ROS_VERSION=2`, URL of the mini PC); `laptop/start_session.sh` still opens the SSH tunnel to
+the Husky and needs a mode for the mini PC rosbridge; a "Husky link" indicator could read
+`/husky/relay_state` (`rosTopics.relayState`).
