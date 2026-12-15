@@ -52,9 +52,10 @@ if [[ "$MODE" == robot ]]; then
   step "2/4 rosbridge on the Husky"
   # Runs on the Husky. ROS env is set here explicitly: ~/.bashrc is not read by non-interactive SSH.
   ssh "${SSH_OPTS[@]}" "$HUSKY" bash -s <<'REMOTE'
-set -u
+# ROS setup scripts read unset variables, so `set -u` only after sourcing them.
 source /opt/ros/noetic/setup.bash
 if [ -f ~/husky_ws/devel/setup.bash ]; then source ~/husky_ws/devel/setup.bash; fi
+set -u
 export ROS_MASTER_URI=http://127.0.0.1:11311
 unset ROS_HOSTNAME
 export ROS_IP=192.168.131.1
@@ -62,7 +63,7 @@ export ROS_IP=192.168.131.1
 running() { rosnode list 2>/dev/null | grep -qx /rosbridge_websocket; }
 
 if ! rostopic list >/dev/null 2>&1; then
-  echo "ROS master on the Husky does not answer (husky_core not up yet?). Wait a minute and retry." >&2
+  echo "ROS master on the Husky does not answer (ros.service not up yet?). Wait a minute and retry." >&2
   exit 1
 fi
 if running; then
