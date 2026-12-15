@@ -19,6 +19,15 @@ export const rosTopics = {
   huskyStatus: { name: '/status', type: 'husky_msgs/msg/HuskyStatus' },
 
   /**
+   * Link from the mini PC to the Husky (husky_ros1_relay), JSON at 1 Hz and on every change:
+   * {"connected": true, "rx_age_s": 0.08, "msg_age_s": {"/status": 0.4, ...},
+   *  "last_error": "", "cmd_sent": 120, "cmd_dropped_stale": 0, ...}
+   * Only on the ROS 2 path (rosbridge on the mini PC). Not shown in the UI yet
+   * (future "Husky link" indicator). Contract: docs/ros1-bridge.md.
+   */
+  relayState: { name: '/husky/relay_state', type: 'std_msgs/msg/String' },
+
+  /**
    * Mini PC health and modem stats as a JSON string:
    * {"cpu_pct": 34, "cpu_temp_c": 58, "upload_mbps": 4.2, "signal_dbm": -87}
    * TODO: write the small robot-side node that publishes this at 1 Hz.

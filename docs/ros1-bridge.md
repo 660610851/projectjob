@@ -1,8 +1,11 @@
 # ROS1 (Husky) <-> ROS 2 (mini PC) bridge
 
 How the mini PC (ROS 2 Jazzy) reads the Husky's base topics and drives it, given that the Husky
-onboard PC runs ROS1 Noetic. Status: **design only, not built or tested** (December 2026). Part of
-[architecture.md](architecture.md); the velocity chain that feeds it is in [teleop.md](teleop.md).
+onboard PC runs ROS1 Noetic. Status (December 2026): **relay written** (`ros2_ws/src/husky_ros1_relay`,
+`ros2_ws/src/husky_msgs`, `minipc/setup_ros_services.sh`), unit tested, built and tested with
+`colcon` in a `ros:jazzy` container and run there against a fake Husky rosbridge; **not yet tested on
+the robot** (run [section 6](#6-test-plan-on-the-robot)). Part of [architecture.md](architecture.md);
+the velocity chain that feeds it is in [teleop.md](teleop.md).
 
 **Recommendation:** a small project-owned relay node, `husky_ros1_relay` (ROS 2 `rclpy`, on the
 mini PC), that talks to the **Husky's own ROS1 rosbridge** (`ws://192.168.131.1:9090`, the one the
@@ -85,22 +88,58 @@ lock `/e_stop` (`std_msgs/Bool`, priority 255) while our STOP is latched, as a s
 layer. Decide after the basic chain works (nothing else on the Husky may use `/e_stop`; check
 `rostopic info /e_stop`).
 
-### Relay behaviour (design for `husky_ros1_relay`)
+### Relay behaviour (`husky_ros1_relay`, as built)
 
-- rosbridge v2 protocol over `python3-websocket` (apt, rosdep key `python3-websocket`); no `roslibpy`
-  (pip only, blocked system-wide on Ubuntu 24.04).
-- Topic table in `config/topics.yaml`; URL `ws://192.168.131.1:9090`, reconnect every 1 s.
-- ROS1 → ROS 2: `subscribe` with `throttle_rate` and `queue_length: 1`; convert the JSON dict to the
-  ROS 2 message with `rosidl_runtime_py.set_message_fields` after renaming time fields
-  (`secs`/`nsecs` → `sec`/`nanosec`) and dropping `header.seq`. Stamps are kept, so the clocks must be
-  synchronised (below).
-- ROS 2 → ROS1 (`/husky/cmd_vel`): `advertise` once per connection, then `publish` each message
-  **once**. Never re-send or hold the last command. Latest-only send buffer: a command older than
-  `cmd_max_age_s` (0.2 s) when the socket is ready is dropped, so a stalled TCP link cannot release a
-  burst of stale commands. On disconnect the buffer is cleared.
-- Publishes `/husky/relay_state` (`std_msgs/msg/String` JSON, 1 Hz: `connected`, age of the last
-  `/status`) so the dashboard can show "Husky link". Add to `rosTopics.ts` when built.
-- Unit tests (pytest) for the dict conversion and the stale-command rule.
+Package `ros2_ws/src/husky_ros1_relay` (ament_python, node `husky_ros1_relay`, executable `relay`,
+launch `relay.launch.py`). The logic is in ROS-free modules tested with plain pytest:
+`convert.py` (JSON <-> field dicts), `timing.py` (stale-command buffer, backoff), `topics.py` (topic
+table rules), `client.py` (WebSocket threads); `relay_node.py` is the thin rclpy wrapper.
+
+- rosbridge v2 protocol over `python3-websocket` (websocket-client 1.7.0 on Ubuntu 24.04, apt,
+  rosdep key `python3-websocket`); no `roslibpy` (pip only, blocked system-wide on Ubuntu 24.04).
+- Topic table in `config/topics.yaml` (the table above; checked at start-up: only one Twist goes to
+  the Husky, ROS 2 `/cmd_vel` is refused, no ROS1 topic both sent and received). Parameters in
+  `config/relay.yaml`: `url` (`ws://192.168.131.1:9090`), timeouts, limits.
+- Reconnect with backoff 1, 2, 4, 5, 5 ... s (`reconnect_initial_s`, `reconnect_max_s`), reset once
+  connected. (The design said "every 1 s"; backoff avoids a tight loop when the Husky is off.)
+- Link liveness: a WebSocket ping every `ping_interval_s` (0.25 s; rosbridge's tornado answers with a
+  pong). Nothing received (data or pong) for `stall_timeout_s` (1.0 s) → link down. A dead link is
+  closed with a TCP reset (`SO_LINGER` 0), so commands still queued in the kernel are thrown away
+  instead of being delivered late when a cable comes back. Then reconnect.
+- ROS1 → ROS 2: `subscribe` with `throttle_rate` and `queue_length: 1`; the JSON dict is converted
+  with `rosidl_runtime_py.set_message_fields` after renaming time fields (`secs`/`nsecs` →
+  `sec`/`nanosec`), dropping `header.seq`, `null` → NaN, and `DiagnosticStatus.level` int → byte.
+  Stamps are kept, so the clocks must be synchronised (below). A message that does not fit the
+  ROS 2 type (for example a field missing from our `HuskyStatus.msg`) is logged every 30 s and
+  skipped; the link stays up.
+- ROS 2 → ROS1 (`/husky/cmd_vel` → `/cmd_vel`): `advertise` once per connection, then `publish`
+  each message **once**. Never re-sent or held. Latest-only send buffer: a command older than
+  `cmd_max_age_s` (0.2 s) when it could be sent is dropped; a command is also dropped when the
+  link is down or has been silent for `stall_timeout_s`. The buffer is cleared on disconnect and on
+  connect, so nothing old is replayed after a reconnect. Non-finite values become 0; a last-resort
+  clamp `max_linear` 1.0 m/s / `max_angular` 1.5 rad/s (hard caps 1.0 / 2.0 in code; the real limits
+  are in `husky_teleop_safety`). On a clean stop (Ctrl+C, `systemctl stop`) one zero twist is sent
+  as the last command (`send_zero_on_shutdown`).
+- Publishes `/husky/relay_state` (`std_msgs/msg/String`, JSON, 1 Hz and on every link change; in
+  `dashboard/src/data/rosTopics.ts` as `relayState`, not shown in the UI yet):
+
+  ```json
+  {"connected":true,"url":"ws://192.168.131.1:9090","connected_for_s":14.0,"rx_age_s":0.08,
+   "msg_age_s":{"/status":0.96,"/odometry/filtered":0.08,"/husky/diagnostics":0.96},
+   "connections":1,"last_error":"","cmd_sent":120,"cmd_dropped_stale":0,
+   "cmd_dropped_replaced":0,"cmd_dropped_no_link":0,"stamp":1765800000.123}
+  ```
+
+  `msg_age_s` values are `null` until the first message; `rx_age_s` is `null` while disconnected.
+  The task asked for a `std_msgs/Bool` link topic as an alternative; the design's JSON topic was kept
+  (it carries `connected` plus the reason and ages). A future `/safety/lock/estop` publisher or a
+  dashboard "Husky link" badge reads it.
+- `ros2_ws/src/husky_msgs`: ROS 2 copy of `husky_msgs/HuskyStatus.msg` from the `noetic-devel`
+  branch (husky_msgs 0.6.10), same field names, types and order; only `Header` → `std_msgs/Header`.
+- Tests: `colcon test --packages-select husky_ros1_relay` (56 tests: conversions, stale-command and
+  backoff rules, topic table rules, the client threads against a fake connection, flake8, pep257).
+  Without ROS: `cd ros2_ws/src/husky_ros1_relay && python3 -m pytest test/test_convert.py
+  test/test_timing.py test/test_topics.py test/test_client.py`.
 
 ### Failure behaviour (expected, to confirm on the robot)
 
@@ -130,8 +169,13 @@ plus all ephemeral ports (XML-RPC and TCPROS, both directions) open on the `192.
 
 ## 5. Start at boot (mini PC)
 
-When the relay is built, add `minipc/setup_ros_services.sh` (idempotent, `set -euo pipefail`, run with
-`sudo bash`) that installs systemd units running as user `husky`:
+`minipc/setup_ros_services.sh` (idempotent, `set -euo pipefail`, run with `sudo bash` after building
+the workspace as `husky`) installs these systemd units, running as user `husky`. Default: the relay
+only (`sudo bash minipc/setup_ros_services.sh`); others by name
+(`sudo bash minipc/setup_ros_services.sh relay rosbridge teleop-safety`); `--remove <name>` undoes it.
+It installs the apt package each unit needs (`python3-websocket`, `ros-jazzy-rosbridge-suite`,
+`ros-jazzy-twist-mux`), refuses to install a unit whose workspace package is not built, then
+enables and (re)starts the units. Logs: `journalctl -u husky-ros1-relay -f`.
 
 | Unit | Runs | Restart |
 |---|---|---|
@@ -139,9 +183,11 @@ When the relay is built, add `minipc/setup_ros_services.sh` (idempotent, `set -e
 | `husky-rosbridge.service` | `ros2 launch rosbridge_server rosbridge_websocket_launch.xml` (`ros-jazzy-rosbridge-suite`) | same |
 | `husky-teleop-safety.service` | `ros2 launch husky_teleop_safety teleop_safety.launch.py` | same |
 
-Each unit: `After=network-online.target`, `Environment=ROS_DOMAIN_ID=42`,
+Each unit: `After=network-online.target`, `Environment=ROS_DOMAIN_ID=42`, `User=husky`,
 `ExecStart=/bin/bash -c 'source /opt/ros/jazzy/setup.bash && source /home/husky/projectjob/ros2_ws/install/setup.bash && exec ros2 launch ...'`
-(adjust the repo path). Rosbridge must source the workspace so it knows `husky_msgs`. These may later
+(other path: `HUSKY_WS=/path/to/ros2_ws`), `StartLimitIntervalSec=0` so it keeps restarting.
+Rosbridge must source the workspace so it knows `husky_msgs`. Only the relay unit has been run (as
+its `ExecStart` line, in a container); the rosbridge and teleop-safety units are untested. These may later
 merge into one bringup launch. Fallback B: `docker compose` file in `minipc/ros1_bridge/` with
 `restart: unless-stopped`, image pinned by tag and digest.
 
