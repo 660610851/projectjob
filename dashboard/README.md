@@ -51,6 +51,26 @@ Over Tailscale use the machine name (`husky-box`) or its `100.x` IP in these URL
 
 The active source is shown in the status bar ("Source: Mock" or "Source: ROS ws://...").
 
+### Quick test against the Husky (ROS1 rosbridge)
+
+Before the ROS1 <-> ROS2 bridge exists, the dashboard can read the Husky directly from the
+rosbridge the Husky onboard PC already runs on port 9090 (ROS1 Noetic). Tested on the robot:
+Link OK (~50 ms), battery voltage from `/status`, speed from `/odometry/filtered`. Heading is
+odometry yaw, not true north, until GPS/IMU fusion exists; GPS, CPU, 4G and mission stay empty.
+
+1. On the Husky (`ssh husky-a200`), check `rosnode list | grep rosbridge`. If it is missing or
+   was started with a stale `ROS_HOSTNAME`/`ROS_MASTER_URI`, stop the old process holding 9090
+   (`sudo ss -ltnp | grep 9090`) and run `roslaunch rosbridge_server rosbridge_websocket.launch`.
+   The Husky's `~/.bashrc` must use `ROS_MASTER_URI=http://127.0.0.1:11311` and
+   `ROS_IP=192.168.131.1` (its Wi-Fi IP changes).
+2. On the laptop, keep a tunnel open (it prints nothing):
+   `ssh -N -L 9090:127.0.0.1:9090 -J husky@husky-box.local administrator@192.168.131.1`
+3. `.env.local`: `VITE_SOURCE=ros`, `VITE_ROS_VERSION=1`, `VITE_ROSBRIDGE_URL=ws://localhost:9090`,
+   then restart `npm run dev`. The status bar shows `Source: ROS1 ws://localhost:9090`.
+
+Nothing on the Husky listens to the dashboard's `/dashboard/*` topics, so the robot does not
+move; STOP publishes zero `Twist` on the Husky's `/cmd_vel`, which only stops it.
+
 ### Mock vs ROS
 
 - **Mock** (`MockSource`): drives along the waypoints at about 0.8 m/s with a limited turn rate,

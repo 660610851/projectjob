@@ -52,7 +52,7 @@ Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board 
 - [ ] Tailscale on mini PC and laptop
 - [x] Dashboard v1 (mock data): map, waypoints, video player, telemetry, STOP
 - [x] Dashboard Manual mode: Auto | Manual switch, keyboard teleop (mock robot drivable), `/teleop/state` panel (`docs/teleop.md`); not yet tested against the robot
-- [ ] Dashboard real-robot integration: rosbridge, go2rtc, robot-side mission node + heartbeat watchdog
+- [ ] Dashboard real-robot integration: rosbridge, go2rtc, robot-side mission node + heartbeat watchdog. Done so far: live cameras (go2rtc) and live Husky telemetry (battery, speed, link) straight from the Husky's ROS1 rosbridge with `VITE_ROS_VERSION=1` over an SSH tunnel (test path, `dashboard/README.md`)
 - [ ] Nav2 GPS waypoint following + click-to-go
 - [ ] Safety: link watchdog, stop button
 - [ ] Keyboard teleop (Manual mode): robot side written and unit tested (`ros2_ws/src/husky_teleop_safety`, `docs/teleop.md`), dashboard side done (Manual mode); not yet tested on the robot
