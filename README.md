@@ -27,6 +27,8 @@ Do **not** run `do-release-upgrade`: ROS 2 Jazzy needs Ubuntu 24.04.
 
 ### Headless use
 
+Full start-up checklist for a session (Husky, tunnel, dashboard): [docs/startup.md](docs/startup.md).
+
 1. Turn on the phone hotspot the mini PC is saved to, and join it with the laptop.
 2. Power the mini PC (BIOS is set to power on when AC is applied).
 3. Wait about a minute, then `ssh husky@husky-box.local`.
