@@ -10,7 +10,7 @@ The dashboard lives in [`dashboard/`](dashboard/README.md) (`cd dashboard && npm
 [Laptop: dashboard]  <-WiFi->  [Mini PC: ROS 2 Jazzy]  <-LAN->  [Husky onboard PC: ROS1 Noetic]
                                  - camera, GPS, ESP32              - motor driver, odometry
                                  - object/road detection
-                                 - ROS1 <-> ROS2 bridge (Docker)
+                                 - ROS1 <-> ROS2 relay (native)
 ```
 
 ## Mini PC

@@ -162,8 +162,7 @@ the cable.
 If the relay, the cable or the Husky's rosbridge fails, no command reaches the Husky and its own
 controller timeout (0.25 s, to confirm) stops it. Fallback if the relay is too slow or unstable on
 the robot: `ros1_bridge parameter_bridge` in Docker (Jazzy + Noetic in one `ubuntu:noble` image), same
-topic names. Running the relay natively instead of in Docker is a change to the "bridge in Docker"
-decision and awaits confirmation. Options compared, networking, boot services and the on-robot test
+topic names. The relay itself runs natively (systemd, no Docker), as decided with the user. Options compared, networking, boot services and the on-robot test
 plan: [ros1-bridge.md](ros1-bridge.md).
 
 ## Roadmap
@@ -185,4 +184,4 @@ plan: [ros1-bridge.md](ros1-bridge.md).
 - Which GPS module (standard or RTK)?
 - Which of the three cameras (if any) is on the ESP32 servo?
 - Which router (4G or 5G SIM, external antenna)?
-- ROS1 relay: run natively (recommended) or in Docker? Husky `twist_mux` inputs and timeouts, `HuskyStatus` fields and topic rates to confirm on the robot ([ros1-bridge.md](ros1-bridge.md#7-unsure--to-verify-on-the-hardware)).
+- ROS1 relay: Husky `twist_mux` inputs and timeouts, `HuskyStatus` fields and topic rates to confirm on the robot ([ros1-bridge.md](ros1-bridge.md#7-unsure--to-verify-on-the-hardware)).

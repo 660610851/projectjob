@@ -48,14 +48,13 @@ rosbridge becomes a boot-critical service.
 
 ### Docker or native
 
-`CLAUDE.md` says the bridge runs in **Docker**. Docker was needed because ROS1 cannot be installed on
-Ubuntu 24.04. The relay contains no ROS1, so the recommendation is to run it **natively** as a normal
-package in `ros2_ws` started by systemd, like the other mini PC nodes. Running a Jazzy container next
-to native Jazzy nodes adds Fast DDS shared-memory pitfalls (container and host must share `ipc`, and
-`/dev/shm` segments created by root in the container can block the `husky` user). **This changes a
-fixed fact and needs your OK.** If you prefer to keep Docker, the relay runs unchanged in a pinned
-`ros:jazzy-ros-base` image with `network_mode: host`, `ipc: host` and
-`FASTDDS_BUILTIN_TRANSPORTS=UDPv4` (to verify). The fallback B is Docker in any case.
+**Decided: native** (confirmed by the user, December 2026; `CLAUDE.md` updated). Docker was only
+needed because ROS1 cannot be installed on Ubuntu 24.04. The relay contains no ROS1, so it runs as a
+normal package in `ros2_ws` started by systemd, like the other mini PC nodes. This also avoids the
+Fast DDS shared-memory pitfalls of a Jazzy container next to native Jazzy nodes (shared `ipc`,
+root-owned `/dev/shm` segments blocking the `husky` user). Docker vs native makes no difference for
+remote use: the relay only talks to the Husky over the robot's LAN. The fallback B is Docker in any
+case.
 
 ## 2. Decision and fallback
 
@@ -219,7 +218,6 @@ Do not test on the ground until every step passes. Mini PC terminals:
   step 9 is measured.
 - Whether anything on the Husky already publishes `/e_stop`.
 - The fallback B images (community builders) have not been built or reviewed here.
-- Native vs Docker for the relay: needs your decision (section 1).
 
 ## Sources (checked December 2026)
 

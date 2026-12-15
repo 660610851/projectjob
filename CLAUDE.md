@@ -15,7 +15,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 - Mini PC: MSI Cubi NUC AI (Core Ultra 7 155H, 16 GB), Ubuntu 24.04 LTS (`noble`), dual boot with Windows.
 - Hostname `husky-box`, user `husky`, reachable as `husky-box.local` (avahi) over the phone hotspot.
 - ROS 2 **Jazzy** (`ros-base`, headless, no GUI packages) on the mini PC. `ROS_DOMAIN_ID=42` everywhere (mini PC, laptop, dashboard).
-- Husky onboard PC runs ROS1 **Noetic**; it is reached through a ROS1 <-> ROS2 bridge running in **Docker** on the mini PC.
+- Husky onboard PC runs ROS1 **Noetic**; it is reached through a ROS1 <-> ROS2 relay (`husky_ros1_relay`) that runs **natively** on the mini PC (ROS 2 package in `ros2_ws`, systemd service, no Docker) and talks to the Husky's ROS1 rosbridge over the LAN. Fallback only if the relay fails on the robot: `ros1_bridge` in Docker.
 - Husky onboard PC: hostname `cpr-a200-1068`, Ubuntu 20.04, user `administrator`, fixed LAN IP `192.168.131.1/24` (its Wi-Fi IP changes: do not use it). Mini PC port `enp86s0` is cabled to it as `192.168.131.10/24` (NetworkManager profile `husky-lan`, no gateway). Its base, LiDAR and rosbridge (port 9090) start from `ros.service` (robot_upstart, launch files in `/etc/ros/noetic/ros.d/`, incl. our `rosbridge.launch`; tested after a reboot); `/usr/sbin/ros-start` hard-codes `ROS_HOSTNAME=cpr-a200-1068`, so the mini PC maps that name in `/etc/hosts`; `husky_core.service` is a failing duplicate. Never put the Husky password in the repo.
 - Never suggest `do-release-upgrade`: Jazzy requires Ubuntu 24.04.
 - User `husky` is in groups `docker`, `dialout` (serial: ESP32, GPS) and `video` (camera).
@@ -50,7 +50,7 @@ Senior project: a sensor box on a Clearpath Husky A200. A mini PC on the robot r
 Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board (robot_localization + Nav2 GPS waypoints); video via GStreamer + Intel Quick Sync H.264 + WebRTC (go2rtc/MediaMTX), never ROS images across the network; telemetry via foxglove_bridge/rosbridge WebSocket; remote access via Tailscale; no raw DDS over the internet; link watchdog stops the robot; AI only for perception, decisions are rules, and AI can only slow or stop the robot (never overrides safety).
 
 - [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
-- [ ] ROS1 <-> ROS2 bridge to the Husky onboard PC: designed (`docs/ros1-bridge.md`: relay over the Husky's rosbridge; native vs Docker awaits the user's decision), not built
+- [ ] ROS1 <-> ROS2 bridge to the Husky onboard PC: designed (`docs/ros1-bridge.md`: relay over the Husky's rosbridge, runs natively under systemd, decided), not built
 - [ ] GPS, IMU, 3 cameras and ESP32 servo nodes (ROS 2); dashboard already shows all 3 cameras (front, left, right USB webcams)
 - [ ] Tailscale on mini PC and laptop
 - [x] Dashboard v1 (mock data): map, waypoints, video player, telemetry, STOP
