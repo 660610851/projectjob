@@ -109,6 +109,7 @@ Rules:
 Network hardware:
 
 - Mini PC to router by **Ethernet**, not WiFi.
+- Mini PC to Husky onboard PC by its **own Ethernet cable** (the mini PC has two ports): `enp86s0` = `192.168.131.10/24` (no gateway) to the Husky at its fixed `192.168.131.1`, set up by `minipc/setup_husky_lan.sh`. Robot control traffic (ROS1 bridge) never shares the WiFi or video link. The second port `enp87s0` is for the robot router. The laptop reaches the Husky only through the mini PC (SSH `ProxyJump`).
 - Router with an **external antenna** mounted high on the robot; prefer **5G** where available (much faster upload).
 - Measure upload speed where the robot will operate: at least 5 Mbps for smooth 720p.
 

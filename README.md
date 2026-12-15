@@ -42,6 +42,32 @@ sudo bash minipc/setup_minipc.sh
 
 It updates the system, installs ROS 2 Jazzy and Docker, adds the user to `docker`, `dialout` and `video`, and adds ROS to `~/.bashrc`. Safe to re-run.
 
+### Husky onboard PC over LAN
+
+The Husky onboard PC (`cpr-a200-1068`, Ubuntu 20.04, ROS1 Noetic, user `administrator`, Clearpath
+default password) has a fixed LAN IP **192.168.131.1**; its Wi-Fi IP changes, so use the cable.
+Plug the mini PC's `enp86s0` port into the Husky computer and run once:
+
+```bash
+sudo bash minipc/setup_husky_lan.sh
+```
+
+It gives the mini PC `192.168.131.10/24` on that port (NetworkManager profile `husky-lan`, no
+gateway, so the internet stays on Wi-Fi) and connects by itself whenever the cable is in.
+The laptop has no LAN port: it reaches the Husky through the mini PC. Add to `~/.ssh/config` on
+the laptop, then run `ssh husky-a200`:
+
+```
+Host husky-box
+  HostName husky-box.local
+  User husky
+
+Host husky-a200
+  HostName 192.168.131.1
+  User administrator
+  ProxyJump husky-box
+```
+
 BIOS notes (MSI): Boot > UEFI Hard Disk Drive BBS Priorities must list `ubuntu` first, or the firmware keeps booting Windows. Advanced > Power Management: Restore after AC Power Loss = Power On, ErP Ready = Disabled.
 
 ## Progress
@@ -49,7 +75,7 @@ BIOS notes (MSI): Boot > UEFI Hard Disk Drive BBS Priorities must list `ubuntu` 
 Design and full roadmap: [docs/architecture.md](docs/architecture.md).
 
 - [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
-- [ ] Connect mini PC to the Husky onboard PC (ROS1 bridge)
+- [ ] Connect mini PC to the Husky onboard PC (ROS1 bridge): LAN link and SSH done (`minipc/setup_husky_lan.sh`), bridge to do
 - [ ] Camera, GPS, ESP32 servo nodes
 - [x] Dashboard v1 with mock data: map, waypoints, video player, telemetry, STOP ([dashboard/](dashboard/README.md))
 - [ ] AI detection of people and obstacles + rule-based decisions ([docs/ai-decision.md](docs/ai-decision.md))
