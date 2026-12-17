@@ -89,7 +89,7 @@ Design and full roadmap: [docs/architecture.md](docs/architecture.md).
 
 - [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
 - [ ] Connect mini PC to the Husky onboard PC (ROS1 bridge): LAN link and SSH done (`minipc/setup_husky_lan.sh`), bridge to do
-- [ ] Camera, GPS, ESP32 servo nodes: GPS package `husky_gps` + rosbridge on the mini PC ([docs/gps.md](docs/gps.md)), `/fix` seen on the mini PC indoors (no fix), outdoor fix to test
+- [ ] Camera, GPS, ESP32 servo nodes: GPS package `husky_gps` + rosbridge on the mini PC, started at boot by `husky-gps.service` ([docs/gps.md](docs/gps.md)), `/fix` seen on the mini PC indoors (no fix), outdoor fix to test
 - [x] Dashboard v1 with mock data: map, waypoints, video player, telemetry, STOP ([dashboard/](dashboard/README.md))
 - [ ] AI detection of people and obstacles + rule-based decisions ([docs/ai-decision.md](docs/ai-decision.md))
 - [ ] Keyboard teleop (Manual mode): robot-side safety chain written and unit tested, robot test pending ([docs/teleop.md](docs/teleop.md))

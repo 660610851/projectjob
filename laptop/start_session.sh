@@ -4,8 +4,7 @@
 #   bash laptop/start_session.sh mock     simulated robot + real cameras (no Husky needed)
 #   bash laptop/start_session.sh minipc   mini PC alone (no Husky): live GPS from the mini PC's
 #                                          ROS 2 rosbridge (ws://husky-box.local:9090) + cameras;
-#                                          start it on the mini PC first (docs/gps.md):
-#                                          ros2 launch husky_gps gps_dashboard.launch.py
+#                                          started at boot by husky-gps.service (docs/gps.md)
 # Real-robot mode:
 #   1. checks the mini PC (husky-box) and the Husky (husky-a200) answer over SSH
 #   2. makes sure rosbridge runs on the Husky with the LAN IP (restarts a stale one on port 9090)
@@ -113,7 +112,7 @@ if [[ "$MODE" == minipc ]]; then
   if timeout 5 bash -c "exec 3<>/dev/tcp/$MINIPC_HOST/$PORT" 2>/dev/null; then
     echo "rosbridge answers."
   else
-    die "Nothing answers on $MINIPC_HOST:$PORT. On the mini PC run: ros2 launch husky_gps gps_dashboard.launch.py (docs/gps.md). Same hotspot? ufw: sudo ufw allow 9090/tcp"
+    die "Nothing answers on $MINIPC_HOST:$PORT. On the mini PC: systemctl status husky-gps; journalctl -u husky-gps -n 30 (docs/gps.md). Same hotspot? ufw: sudo ufw allow 9090/tcp"
   fi
 fi
 

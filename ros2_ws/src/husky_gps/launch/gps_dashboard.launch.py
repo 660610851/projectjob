@@ -31,8 +31,11 @@ def generate_launch_description():
             launch_arguments={'port': LaunchConfiguration('port'),
                               'baud': LaunchConfiguration('baud')}.items()),
         # rosbridge_websocket + rosapi (the dashboard measures latency with /rosapi/get_time).
+        # respawn: a crashed rosbridge comes back. The GPS driver respawns too when the GPS is
+        # unplugged, and no node has on_exit shutdown, so port 9090 stays up without the GPS.
         IncludeLaunchDescription(
             AnyLaunchDescriptionSource(
                 os.path.join(bridge_share, 'launch', 'rosbridge_websocket_launch.xml')),
-            launch_arguments={'port': LaunchConfiguration('rosbridge_port')}.items()),
+            launch_arguments={'port': LaunchConfiguration('rosbridge_port'),
+                              'respawn': 'true'}.items()),
     ])

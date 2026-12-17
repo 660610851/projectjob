@@ -5,7 +5,9 @@ The u-blox NEO-M8N module is plugged into the mini PC by USB. ROS 2 package
 `nmea_serial_driver`) and publishes the position on `/fix` (`sensor_msgs/msg/NavSatFix`, frame
 `gps_link`), the topic the dashboard map reads (`dashboard/src/data/rosTopics.ts`).
 `gps_dashboard.launch.py` also starts rosbridge (WebSocket, port 9090) and rosapi on the mini PC,
-so the dashboard can show the GPS with the mini PC alone, Husky not connected.
+so the dashboard can show the GPS with the mini PC alone, Husky not connected. The systemd service
+`husky-gps.service` runs that launch at every boot (installed by `minipc/setup_gps.sh`, like
+go2rtc).
 
 ```
 [Laptop dashboard] --ws://husky-box.local:9090--> [Mini PC: rosbridge + rosapi + nmea_serial_driver] --USB--> NEO-M8N
@@ -29,24 +31,49 @@ Optional `/dev/gps` (udev, `minipc/setup_gps.sh`): made automatically for a u-bl
 `sudo GPS_USB_ID=10c4:ea60 GPS_USB_SERIAL=0001 bash minipc/setup_gps.sh` (then `port:=/dev/gps`).
 Same ESP32 caveat. The rules also tell ModemManager to leave the port alone.
 
-## Today: mini PC alone (commands)
+## Install once (mini PC)
 
-On the mini PC (SSH in as `husky`):
+On the mini PC (SSH in as `husky`). Stop any rosbridge, `ros2 launch husky_gps ...` or
+`nmea_serial_driver` you started by hand first (Ctrl+C): the serial port and port 9090 can only be
+used once.
 
 ```bash
 cd ~/projectjob && git pull
-sudo bash minipc/setup_gps.sh            # once: apt packages, udev rule, dialout, ufw 9090
-cd ~/projectjob/ros2_ws && colcon build --symlink-install && source install/setup.bash
-ros2 launch husky_gps gps_dashboard.launch.py
+cd ~/projectjob/ros2_ws && colcon build --symlink-install   # as husky, not sudo
+cd ~/projectjob && sudo bash minipc/setup_gps.sh            # apt, udev, dialout, ufw 9090, service
 ```
 
-Expect `Successfully connected to /dev/serial/by-id/... at 9600.` and
-`Rosbridge WebSocket server started on port 9090`. Stop any rosbridge or `nmea_serial_driver`
-you started by hand first (port 9090 / the serial port can only be used once). Other port:
-`ros2 launch husky_gps gps_dashboard.launch.py port:=/dev/ttyUSB0`; GPS only, no rosbridge:
-`ros2 launch husky_gps gps.launch.py`.
+`setup_gps.sh` stops with the `colcon build` command if the workspace is not built yet. At the end
+it prints `systemctl status husky-gps`: expect `active (running)`.
 
-Check in a second SSH window:
+From then on GPS + rosbridge start by themselves at boot: power on, wait about a minute, and run
+the laptop command below. Nothing to start by hand on the mini PC.
+
+## Service husky-gps
+
+| | |
+|---|---|
+| What runs | `ros2 launch husky_gps gps_dashboard.launch.py` as user `husky`, `ROS_DOMAIN_ID=42` |
+| State | `systemctl status husky-gps` |
+| Logs | `journalctl -u husky-gps -f` (expect `Successfully connected to /dev/serial/by-id/... at 9600.` and `Rosbridge WebSocket server started on port 9090`) |
+| Restart | `sudo systemctl restart husky-gps` (needed after `git pull` + `colcon build --symlink-install` when `ros2_ws` changed) |
+| Stop for now / for good | `sudo systemctl stop husky-gps` / `sudo systemctl disable --now husky-gps` (`sudo systemctl enable --now husky-gps` turns it back on) |
+
+- The service holds the GPS serial port and port 9090. A hand-run `ros2 launch husky_gps ...`,
+  `nmea_serial_driver` or rosbridge fails while it runs (`Address already in use`, `Device or
+  resource busy`): stop the service first.
+- No GPS plugged in: the service still runs and rosbridge stays on 9090; the driver logs `Could
+  not open serial port` every few seconds and connects when the GPS is plugged in. A crashed
+  rosbridge restarts by itself too; if the whole launch exits, systemd restarts it after 5 s.
+- Other port: edit `port` in `ros2_ws/src/husky_gps/config/gps.yaml` (with `--symlink-install` no
+  rebuild needed), then `sudo systemctl restart husky-gps`.
+- By hand instead of the service (service stopped):
+  `source ~/projectjob/ros2_ws/install/setup.bash && ros2 launch husky_gps gps_dashboard.launch.py`
+  (optional `port:=/dev/ttyUSB0`); GPS only, no rosbridge: `ros2 launch husky_gps gps.launch.py`.
+
+## Check and view
+
+On the mini PC:
 
 ```bash
 source /opt/ros/jazzy/setup.bash && source ~/projectjob/ros2_ws/install/setup.bash
@@ -85,7 +112,8 @@ teleop stay empty (no Husky, no robot-side nodes yet).
 | `Device or resource busy` | Something else holds the port: `sudo fuser -v /dev/ttyUSB0` (a second driver, `cat`, ModemManager) |
 | No `/fix` at all, or `Value error` warnings | Look at the raw data: `timeout 5 cat /dev/ttyUSB0` must show lines like `$GNGGA,...`. Garbage = wrong baud: try `baud:=38400` or `baud:=115200` (only if the module was reconfigured) |
 | `/fix` status stays -1 outdoors | Wait a few minutes with open sky; `cat` shows `$GNGGA` with `0` in the 6th field and `00` satellites while searching. Check the antenna cable on the board |
-| `start_session.sh minipc`: nothing answers on 9090 | Launch running on the mini PC? Laptop on the same hotspot? `sudo ufw status` on the mini PC (setup_gps.sh opens 9090 if ufw is active) |
+| `start_session.sh minipc`: nothing answers on 9090 | `systemctl status husky-gps` and `journalctl -u husky-gps -n 30` on the mini PC; laptop on the same hotspot? `sudo ufw status` (setup_gps.sh opens 9090 if ufw is active) |
+| `Address already in use` / `Device or resource busy` | `husky-gps` already runs: use it, or `sudo systemctl stop husky-gps` before running by hand |
 | Dashboard shows `Source: ROS2` but no marker | No fix yet (see above); `ros2 topic echo /fix --field status.status` |
 
 ## Tomorrow: with the Husky
@@ -112,5 +140,8 @@ Husky topics into ROS 2 on the mini PC, `minipc` mode shows everything and the t
   pseudo-terminal fed NMEA sentences publishes `/fix` (frame `gps_link`) and serves it through
   rosbridge with `/rosapi/get_time`; the exact no-fix sentences captured on husky-box give status
   -1 with `null` lat/lon over rosbridge; a missing port gives a clear error and a respawn.
-- Not tested yet: `husky_gps` launch files and `setup_gps.sh` on husky-box, a real fix outdoors,
-  `start_session.sh minipc` on the laptop.
+- In the container: the exact `ExecStart` command with no GPS keeps rosbridge + rosapi answering
+  while the driver retries; a killed rosbridge respawns; SIGINT (`systemctl stop`) ends the launch
+  and all nodes. The generated unit passes `systemd-analyze verify`.
+- Not tested yet: `husky_gps` launch files, `setup_gps.sh` and `husky-gps.service` on husky-box
+  (incl. start after a reboot), a real fix outdoors, `start_session.sh minipc` on the laptop.
