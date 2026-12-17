@@ -2,6 +2,9 @@
 # Start a working session from the operator laptop in one command (see docs/startup.md).
 #   bash laptop/start_session.sh          real robot: Husky telemetry + cameras
 #   bash laptop/start_session.sh mock     simulated robot + real cameras (no Husky needed)
+#   bash laptop/start_session.sh minipc   mini PC alone (no Husky): live GPS from the mini PC's
+#                                          ROS 2 rosbridge (ws://husky-box.local:9090) + cameras;
+#                                          started at boot by husky-gps.service (docs/gps.md)
 # Real-robot mode:
 #   1. checks the mini PC (husky-box) and the Husky (husky-a200) answer over SSH
 #   2. makes sure rosbridge runs on the Husky with the LAN IP (restarts a stale one on port 9090)
@@ -14,6 +17,7 @@ MODE="${1:-robot}"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DASH="$REPO/dashboard"
 MINIPC=husky-box
+MINIPC_HOST=husky-box.local
 HUSKY=husky-a200
 GO2RTC_URL=http://husky-box.local:1984
 PORT=9090
@@ -24,8 +28,8 @@ step() { echo; echo "=== $* ==="; }
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 case "$MODE" in
-  robot|mock) ;;
-  *) die "Unknown mode '$MODE'. Use: start_session.sh [robot|mock]" ;;
+  robot|mock|minipc) ;;
+  *) die "Unknown mode '$MODE'. Use: start_session.sh [robot|mock|minipc]" ;;
 esac
 
 step "Checks on this laptop"
@@ -102,7 +106,18 @@ REMOTE
   fi
 fi
 
-if [[ "$MODE" == robot ]]; then step "4/4 Cameras (go2rtc on the mini PC)"; else step "Cameras (go2rtc on the mini PC)"; fi
+if [[ "$MODE" == minipc ]]; then
+  step "1/2 ROS 2 rosbridge on the mini PC ($MINIPC_HOST:$PORT)"
+  # Plain TCP check (bash /dev/tcp, no extra tools): rosbridge answers on the hotspot directly.
+  if timeout 5 bash -c "exec 3<>/dev/tcp/$MINIPC_HOST/$PORT" 2>/dev/null; then
+    echo "rosbridge answers."
+  else
+    die "Nothing answers on $MINIPC_HOST:$PORT. On the mini PC: systemctl status husky-gps; journalctl -u husky-gps -n 30 (docs/gps.md). Same hotspot? ufw: sudo ufw allow 9090/tcp"
+  fi
+fi
+
+if [[ "$MODE" == minipc ]]; then step "2/2 Cameras (go2rtc on the mini PC)"
+elif [[ "$MODE" == robot ]]; then step "4/4 Cameras (go2rtc on the mini PC)"; else step "Cameras (go2rtc on the mini PC)"; fi
 if code="$(curl -s -o /dev/null -m 5 -w '%{http_code}' "$GO2RTC_URL/api/streams")" && [[ "$code" == 200 ]]; then
   echo "go2rtc answers at $GO2RTC_URL."
 else
@@ -114,6 +129,8 @@ fi
 export VITE_GO2RTC_URL="$GO2RTC_URL"
 if [[ "$MODE" == robot ]]; then
   export VITE_SOURCE=ros VITE_ROS_VERSION=1 VITE_ROSBRIDGE_URL="ws://localhost:$PORT"
+elif [[ "$MODE" == minipc ]]; then
+  export VITE_SOURCE=ros VITE_ROS_VERSION=2 VITE_ROSBRIDGE_URL="ws://$MINIPC_HOST:$PORT"
 else
   export VITE_SOURCE=mock VITE_MOCK_VIDEO=true
 fi

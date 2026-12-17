@@ -1,0 +1,14 @@
+# nmea_navsat_driver (nmea_serial_driver) for the u-blox NEO-M8N. See docs/gps.md.
+# Parameter names are those of nmea_navsat_driver 2.0.1 (ROS 2, Jazzy release).
+nmea_navsat_driver:
+  ros__parameters:
+    # The NEO-M8N board on husky-box has a Silicon Labs CP2102 USB-UART (10c4:ea60, serial 0001),
+    # so the stable name is its /dev/serial/by-id path. Other options (docs/gps.md): /dev/gps
+    # from minipc/setup_gps.sh, a /dev/serial/by-path/... name, or port:=... on the launch line.
+    port: /dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0001-if00-port0
+    # NEO-M8N factory default is 9600 baud (ignored by u-blox native USB, which is CDC-ACM).
+    baud: 9600
+    frame_id: gps_link
+    # false: position and fix status come from GGA (status -1 = no fix, 0 = fix, 2 = DGPS/SBAS).
+    useRMC: false
+    time_ref_source: gps

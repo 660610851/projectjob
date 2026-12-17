@@ -1,0 +1,4 @@
+# Optional /dev/gps for a u-blox GPS with native USB on the mini PC. Installed by minipc/setup_gps.sh.
+# u-blox native USB (VID 1546; PID 01a7 = u-blox 7, 01a8 = u-blox M8, 01a9 = u-blox 9) -> /dev/ttyACM*.
+# ID_MM_DEVICE_IGNORE keeps ModemManager from probing (and holding) the port.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1546", ATTRS{idProduct}=="01a7|01a8|01a9", SYMLINK+="gps", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"

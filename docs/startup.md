@@ -29,13 +29,16 @@ It checks the mini PC and the Husky, starts rosbridge on the Husky (restarting a
 9090), opens the tunnel, checks go2rtc and runs the dashboard at http://localhost:5173 with the
 right settings (no need to edit `.env.local`; only `VITE_CAMERAS` is read from it). Ctrl+C quits
 and closes the tunnel. `bash laptop/start_session.sh mock` runs the simulated robot with the real
-cameras, no Husky needed. Steps 1-3 below are the same thing by hand, for when something fails.
+cameras, no Husky needed. `bash laptop/start_session.sh minipc` uses the mini PC alone (no Husky):
+live GPS from the mini PC's ROS 2 rosbridge (`ws://husky-box.local:9090`, started at boot by
+`husky-gps.service`) plus the cameras ([gps.md](gps.md)). Steps 1-3 below are the same thing by hand, for when something fails.
 
 ## Starts by itself
 
 | What | Where | Check |
 |---|---|---|
 | go2rtc (cameras) | mini PC, `go2rtc.service` | http://husky-box.local:1984 |
+| GPS driver + rosbridge (ROS 2) :9090 + rosapi | mini PC, `husky-gps.service` ([gps.md](gps.md)) | `systemctl status husky-gps`; `ros2 topic echo /fix --once` |
 | LAN IP `192.168.131.10` | mini PC, NetworkManager profile `husky-lan` | `ping -c 3 192.168.131.1` on the mini PC |
 | Husky base, LiDAR and rosbridge | Husky, `ros.service` (launches every file in `/etc/ros/noetic/ros.d/`, incl. `rosbridge.launch`) | `rosnode list` on the Husky shows `/rosbridge_websocket`, `/rosapi`; `rostopic list` shows `/status`, `/odometry/filtered` |
 
@@ -102,7 +105,8 @@ cd ~/projectjob/dashboard && npm run dev
 
 Open http://localhost:5173. Expect `Source: ROS1 ws://localhost:9090`, Link OK, the Husky's battery
 voltage, speed 0.00 when parked, and the camera views. GPS, CPU, 4G and mission stay empty for now;
-heading is odometry yaw, not true north. For the simulated robot instead, set `VITE_SOURCE=mock`
+heading is odometry yaw, not true north. (GPS runs on the mini PC's ROS 2 side: `minipc` mode,
+[gps.md](gps.md).) For the simulated robot instead, set `VITE_SOURCE=mock`
 and `VITE_MOCK_VIDEO=true`, then restart `npm run dev` (it reads `.env.local` only at start).
 
 ## Troubleshooting

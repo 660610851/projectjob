@@ -1,0 +1,7 @@
+# Python bytecode
+__pycache__/
+*.pyc
+# colcon build output (ros2_ws)
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
