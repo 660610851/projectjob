@@ -29,7 +29,9 @@ It checks the mini PC and the Husky, starts rosbridge on the Husky (restarting a
 9090), opens the tunnel, checks go2rtc and runs the dashboard at http://localhost:5173 with the
 right settings (no need to edit `.env.local`; only `VITE_CAMERAS` is read from it). Ctrl+C quits
 and closes the tunnel. `bash laptop/start_session.sh mock` runs the simulated robot with the real
-cameras, no Husky needed. Steps 1-3 below are the same thing by hand, for when something fails.
+cameras, no Husky needed. `bash laptop/start_session.sh minipc` uses the mini PC alone (no Husky):
+live GPS from the mini PC's ROS 2 rosbridge (`ws://husky-box.local:9090`) plus the cameras; start
+`ros2 launch husky_gps gps_dashboard.launch.py` on the mini PC first ([gps.md](gps.md)). Steps 1-3 below are the same thing by hand, for when something fails.
 
 ## Starts by itself
 
@@ -102,7 +104,8 @@ cd ~/projectjob/dashboard && npm run dev
 
 Open http://localhost:5173. Expect `Source: ROS1 ws://localhost:9090`, Link OK, the Husky's battery
 voltage, speed 0.00 when parked, and the camera views. GPS, CPU, 4G and mission stay empty for now;
-heading is odometry yaw, not true north. For the simulated robot instead, set `VITE_SOURCE=mock`
+heading is odometry yaw, not true north. (GPS runs on the mini PC's ROS 2 side: `minipc` mode,
+[gps.md](gps.md).) For the simulated robot instead, set `VITE_SOURCE=mock`
 and `VITE_MOCK_VIDEO=true`, then restart `npm run dev` (it reads `.env.local` only at start).
 
 ## Troubleshooting

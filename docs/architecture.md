@@ -168,7 +168,7 @@ plan: [ros1-bridge.md](ros1-bridge.md).
 ## Roadmap
 
 1. [ ] ROS1<->ROS2 bridge: mini PC can drive the Husky (`cmd_vel`) and read battery and odometry. Design: relay over the Husky's rosbridge ([ros1-bridge.md](ros1-bridge.md)).
-2. [ ] Sensor nodes: GPS, IMU, 3 cameras (go2rtc streams + `_lo` streams); ESP32 camera servo.
+2. [ ] Sensor nodes: GPS, IMU, 3 cameras (go2rtc streams + `_lo` streams); ESP32 camera servo. GPS: `husky_gps` (NEO-M8N, `nmea_navsat_driver`, `/fix`), see [gps.md](gps.md).
 3. [ ] Tailscale on mini PC and laptop.
 4. [x] Dashboard v1 (mock data): map with robot position, waypoints, video player (WebRTC), telemetry, STOP. See `dashboard/README.md`.
    - [ ] Dashboard on the real robot: rosbridge, go2rtc, robot-side mission and watchdog nodes.
@@ -181,7 +181,7 @@ plan: [ros1-bridge.md](ros1-bridge.md).
 ## Open questions
 
 - Does this Husky have an IMU and/or lidar fitted?
-- Which GPS module (standard or RTK)?
+- Which GPS module (standard or RTK)? Today: standard u-blox NEO-M8N (2-5 m); RTK still an option.
 - Which of the three cameras (if any) is on the ESP32 servo?
 - Which router (4G or 5G SIM, external antenna)?
 - ROS1 relay: Husky `twist_mux` inputs and timeouts, `HuskyStatus` fields and topic rates to confirm on the robot ([ros1-bridge.md](ros1-bridge.md#7-unsure--to-verify-on-the-hardware)).
