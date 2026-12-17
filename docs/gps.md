@@ -143,5 +143,13 @@ Husky topics into ROS 2 on the mini PC, `minipc` mode shows everything and the t
 - In the container: the exact `ExecStart` command with no GPS keeps rosbridge + rosapi answering
   while the driver retries; a killed rosbridge respawns; SIGINT (`systemctl stop`) ends the launch
   and all nodes. The generated unit passes `systemd-analyze verify`.
-- Not tested yet: `husky_gps` launch files, `setup_gps.sh` and `husky-gps.service` on husky-box
-  (incl. start after a reboot), a real fix outdoors, `start_session.sh minipc` on the laptop.
+- On husky-box (2026-12-17): `setup_gps.sh` installed and enabled `husky-gps.service`; after
+  `sudo reboot` the service is `active` by itself, `/fix` publishes at 1.000 Hz (`ros2 topic hz`,
+  indoors, no fix) and the laptop dashboard on `ws://husky-box.local:9090` shows Link OK, `No fix`
+  and both cameras. Hand-started driver/rosbridge left running from earlier tests made the service
+  fail (`Address already in use`, many checksum errors): stop them first.
+- Known log noise: about one `invalid checksum` / `can't decode byte` warning every 2 s from the
+  driver even with a single reader on the port; `/fix` still arrives every second, so it is
+  harmless. The dashboard's `/status` subscribe logs `No module named 'husky_msgs'` on this
+  rosbridge (Husky ROS1 message, comes with the relay); also harmless.
+- Not tested yet: a real fix outdoors, `start_session.sh minipc` on the laptop.

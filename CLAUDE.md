@@ -52,7 +52,7 @@ Full roadmap in `docs/architecture.md`. Key decisions: robot navigates on board 
 
 - [x] Mini PC: Ubuntu dual boot, headless SSH, ROS 2 Jazzy, Docker
 - [ ] ROS1 <-> ROS2 bridge to the Husky onboard PC: designed (`docs/ros1-bridge.md`: relay over the Husky's rosbridge, runs natively under systemd, decided), not built
-- [ ] GPS, IMU, 3 cameras and ESP32 servo nodes (ROS 2); dashboard already shows all 3 cameras (front, left, right USB webcams). GPS: `husky_gps` written (`docs/gps.md`); driver publishes `/fix` on the mini PC (indoors, no fix), real fix outdoors and the package launch not tested yet
+- [ ] GPS, IMU, 3 cameras and ESP32 servo nodes (ROS 2); dashboard already shows all 3 cameras (front, left, right USB webcams). GPS: `husky_gps` written (`docs/gps.md`); `husky-gps.service` starts at boot on the mini PC (tested after a reboot), `/fix` at 1 Hz (indoors, no fix) shown in the dashboard; real fix outdoors not tested yet
 - [ ] Tailscale on mini PC and laptop
 - [x] Dashboard v1 (mock data): map, waypoints, video player, telemetry, STOP
 - [x] Dashboard Manual mode: Auto | Manual switch, keyboard teleop (mock robot drivable), `/teleop/state` panel (`docs/teleop.md`); not yet tested against the robot
